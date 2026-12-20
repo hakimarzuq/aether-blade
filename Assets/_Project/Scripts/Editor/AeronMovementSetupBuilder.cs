@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using AetherBlade.Aeron;
 using AetherBlade.Camera;
+using AetherBlade.Combat;
 using AetherBlade.Movement;
 using AetherBlade.UI;
 using UnityEditor;
@@ -30,8 +31,12 @@ namespace AetherBlade.Editor
         private const string BaseAeronPrefabPath = "Assets/Characters/Aeron/Prefabs/PF_Aeron.prefab";
         private const string BaseAeronModelPath = "Assets/Characters/Aeron/Models/Aeron.fbx";
         private const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
-        private const string MatFloorPath = "Assets/Environment/PreviewStage/MAT_PreviewFloor.mat";
-        private const string VolumeProfilePath = "Assets/Environment/PreviewStage/AeronPreviewVolumeProfile.asset";
+        private const string SandboxMaterialsDir = "Assets/_Project/Materials";
+        private const string SandboxFloorGridTexPath = "Assets/_Project/Materials/TEX_SandboxFloorGrid.png";
+        private const string SandboxFloorMatPath = "Assets/_Project/Materials/MAT_SandboxFloor.mat";
+        private const string SandboxPillarMatPath = "Assets/_Project/Materials/MAT_SandboxPillar.mat";
+        private const string SandboxDummyMatPath = "Assets/_Project/Materials/MAT_SandboxDummy.mat";
+        private const string SandboxVolumeProfilePath = "Assets/_Project/ScriptableObjects/SandboxVolumeProfile.asset";
 
         private const string ControllerPath = "Assets/Characters/Aeron/Animations/AC_Aeron_Movement.controller";
         private const string ConfigAssetPath = "Assets/_Project/ScriptableObjects/DefaultLocomotionConfig.asset";
@@ -42,6 +47,8 @@ namespace AetherBlade.Editor
 
         private const string FlightAnimDir = "Assets/Characters/Aeron/Animations/EWFly";
         private const string HoverAnimDir = "Assets/Characters/Aeron/Animations/Hover";
+        private const string CombatAnimDir = "Assets/Characters/Aeron/Animations/Combat";
+        private const string CombatConfigDir = "Assets/_Project/ScriptableObjects/Combat";
 
         private static readonly string[] s_HoverFbxNames =
         {
@@ -54,6 +61,13 @@ namespace AetherBlade.Editor
             "Aeron_Hover_Run_B",
             "Aeron_Hover_Run_L",
             "Aeron_Hover_Run_R",
+        };
+
+        private static readonly string[] s_CombatFbxNames =
+        {
+            "Aeron_Slash_01",
+            "Aeron_Slash_02",
+            "Aeron_Slash_03_Finisher",
         };
 
         private const float CapsuleRadius = 0.28f;
@@ -135,10 +149,12 @@ namespace AetherBlade.Editor
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
             ConfigureHoverFbxImporters(sb);
+            ConfigureCombatFbxImporters(sb);
 
             LocomotionConfigSO config = CreateOrLoadConfig(sb);
+            AttackMoveSO[] comboChain = CreateOrLoadCombatMoves(sb);
             AnimatorController controller = BuildMovementController(sb);
-            GameObject playerPrefab = BuildPlayerPrefab(controller, config, sb);
+            GameObject playerPrefab = BuildPlayerPrefab(controller, config, comboChain, sb);
             BuildSandboxScene(playerPrefab, openSceneInEditor, sb);
             EnsureSceneInBuildSettings(SandboxScenePath);
 
@@ -154,7 +170,10 @@ namespace AetherBlade.Editor
         private static void EnsureDirectories()
         {
             Directory.CreateDirectory(HoverAnimDir);
+            Directory.CreateDirectory(CombatAnimDir);
+            Directory.CreateDirectory(SandboxMaterialsDir);
             Directory.CreateDirectory("Assets/_Project/ScriptableObjects");
+            Directory.CreateDirectory(CombatConfigDir);
             Directory.CreateDirectory("Assets/_Project/Prefabs");
             Directory.CreateDirectory("Assets/Scenes");
         }
@@ -266,6 +285,225 @@ namespace AetherBlade.Editor
             }
 
             sb.AppendLine($"Hover FBX Importers Configured: {configured}/{s_HoverFbxNames.Length} (Generic Avatar={(sourceAvatar != null ? sourceAvatar.name : "Self")}, LoopTime=True, MaxArmatureScale={maxArmScale:0.000})");
+        }
+
+        private static void ConfigureCombatFbxImporters(StringBuilder sb)
+        {
+            Avatar sourceAvatar = null;
+            UnityEngine.Object[] modelAssets = AssetDatabase.LoadAllAssetsAtPath(BaseAeronModelPath);
+            for (int i = 0; i < modelAssets.Length; i++)
+            {
+                if (modelAssets[i] is Avatar av)
+                {
+                    sourceAvatar = av;
+                    break;
+                }
+            }
+
+            int configured = 0;
+            for (int i = 0; i < s_CombatFbxNames.Length; i++)
+            {
+                string clipName = s_CombatFbxNames[i];
+                string fbxPath = $"{CombatAnimDir}/{clipName}.fbx";
+                if (!File.Exists(fbxPath))
+                {
+                    Debug.LogWarning($"[AeronMovementBuilder] Missing combat FBX: {fbxPath}");
+                    continue;
+                }
+
+                ModelImporter importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+                if (importer == null) continue;
+
+                bool dirty = false;
+                if (importer.animationType != ModelImporterAnimationType.Generic)
+                {
+                    importer.animationType = ModelImporterAnimationType.Generic;
+                    dirty = true;
+                }
+                if (sourceAvatar != null)
+                {
+                    if (importer.avatarSetup != ModelImporterAvatarSetup.CopyFromOther)
+                    {
+                        importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+                        dirty = true;
+                    }
+                    if (importer.sourceAvatar != sourceAvatar)
+                    {
+                        importer.sourceAvatar = sourceAvatar;
+                        dirty = true;
+                    }
+                }
+                if (!importer.importAnimation)
+                {
+                    importer.importAnimation = true;
+                    dirty = true;
+                }
+                if (importer.materialImportMode != ModelImporterMaterialImportMode.None)
+                {
+                    importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                    dirty = true;
+                }
+
+                ModelImporterClipAnimation[] defaults = importer.defaultClipAnimations;
+                if (defaults != null && defaults.Length > 0)
+                {
+                    ModelImporterClipAnimation[] existing = importer.clipAnimations;
+                    bool needsClipUpdate = existing == null || existing.Length != 1 ||
+                        existing[0].name != clipName || existing[0].loopTime || !existing[0].keepOriginalPositionY;
+                    if (needsClipUpdate)
+                    {
+                        ModelImporterClipAnimation c = defaults[0];
+                        c.name = clipName;
+                        c.loopTime = false;
+                        c.loopPose = false;
+                        c.keepOriginalPositionY = true;
+                        c.keepOriginalOrientation = true;
+                        c.lockRootRotation = false;
+                        c.lockRootHeightY = false;
+                        c.lockRootPositionXZ = false;
+                        importer.clipAnimations = new[] { c };
+                        dirty = true;
+                    }
+                }
+
+                if (dirty)
+                {
+                    importer.SaveAndReimport();
+                }
+                configured++;
+            }
+
+            float maxArmScale = 1.0f;
+            for (int i = 0; i < s_CombatFbxNames.Length; i++)
+            {
+                AnimationClip clip = LoadClip($"{CombatAnimDir}/{s_CombatFbxNames[i]}.fbx");
+                if (clip == null) continue;
+                EditorCurveBinding[] bindings = AnimationUtility.GetCurveBindings(clip);
+                for (int b = 0; b < bindings.Length; b++)
+                {
+                    if (bindings[b].path == "Armature" && bindings[b].propertyName.StartsWith("m_LocalScale.", StringComparison.Ordinal))
+                    {
+                        AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, bindings[b]);
+                        if (curve != null && curve.length > 0)
+                        {
+                            float v = Mathf.Abs(curve.Evaluate(0.0f));
+                            if (v > maxArmScale) maxArmScale = v;
+                        }
+                    }
+                }
+            }
+
+            sb.AppendLine($"Combat FBX Importers Configured: {configured}/{s_CombatFbxNames.Length} (Generic Avatar={(sourceAvatar != null ? sourceAvatar.name : "Self")}, LoopTime=False, MaxArmatureScale={maxArmScale:0.000})");
+        }
+
+        private static AttackMoveSO[] CreateOrLoadCombatMoves(StringBuilder sb)
+        {
+            AttackMoveSO s1 = CreateOrUpdateAttackMove(
+                $"{CombatConfigDir}/ATK_Slash_01.asset",
+                "Slash_01", "Attack_Slash_01",
+                clipDur: 1.50f, speed: 1.35f, crossfade: 0.08f, isFinisher: false,
+                bufStart: 0.22f, branchT: 0.56f, cancelT: 0.72f, hitStart: 0.30f, hitEnd: 0.58f,
+                lungeDist: 0.75f, lungeStart: 0.22f, lungeEnd: 0.52f,
+                dmg: 25.0f, hitstop: 0.042f, shake: 0.12f, fovPunch: 0.0f,
+                vfxTriggerT: 0.38f, trailStart: 0.28f, trailEnd: 0.60f,
+                defaultVfxEuler: new Vector3(0.0f, 0.0f, -24.0f));
+
+            AttackMoveSO s2 = CreateOrUpdateAttackMove(
+                $"{CombatConfigDir}/ATK_Slash_02.asset",
+                "Slash_02", "Attack_Slash_02",
+                clipDur: 1.47f, speed: 1.40f, crossfade: 0.07f, isFinisher: false,
+                bufStart: 0.20f, branchT: 0.52f, cancelT: 0.68f, hitStart: 0.26f, hitEnd: 0.54f,
+                lungeDist: 0.90f, lungeStart: 0.18f, lungeEnd: 0.46f,
+                dmg: 30.0f, hitstop: 0.045f, shake: 0.14f, fovPunch: 0.8f,
+                vfxTriggerT: 0.33f, trailStart: 0.24f, trailEnd: 0.58f,
+                defaultVfxEuler: new Vector3(0.0f, 0.0f, 22.0f));
+
+            AttackMoveSO s3 = CreateOrUpdateAttackMove(
+                $"{CombatConfigDir}/ATK_Slash_03_Finisher.asset",
+                "Slash_03_Finisher", "Attack_Slash_03_Finisher",
+                clipDur: 1.50f, speed: 1.25f, crossfade: 0.08f, isFinisher: true,
+                bufStart: 0.50f, branchT: 0.82f, cancelT: 0.74f, hitStart: 0.22f, hitEnd: 0.56f,
+                lungeDist: 1.25f, lungeStart: 0.15f, lungeEnd: 0.50f,
+                dmg: 50.0f, hitstop: 0.068f, shake: 0.24f, fovPunch: 3.5f,
+                vfxTriggerT: 0.36f, trailStart: 0.18f, trailEnd: 0.58f,
+                defaultVfxEuler: Vector3.zero);
+
+            sb.AppendLine($"Combat AttackMoveSOs: 3/3 ready in {CombatConfigDir} (Custom VFX prefab slots preserved)");
+            return new[] { s1, s2, s3 };
+        }
+
+        private static AttackMoveSO CreateOrUpdateAttackMove(
+            string assetPath,
+            string moveId,
+            string stateName,
+            float clipDur,
+            float speed,
+            float crossfade,
+            bool isFinisher,
+            float bufStart,
+            float branchT,
+            float cancelT,
+            float hitStart,
+            float hitEnd,
+            float lungeDist,
+            float lungeStart,
+            float lungeEnd,
+            float dmg,
+            float hitstop,
+            float shake,
+            float fovPunch,
+            float vfxTriggerT,
+            float trailStart,
+            float trailEnd,
+            Vector3 defaultVfxEuler)
+        {
+            AttackMoveSO so = AssetDatabase.LoadAssetAtPath<AttackMoveSO>(assetPath);
+            bool isNew = so == null;
+            if (isNew)
+            {
+                so = ScriptableObject.CreateInstance<AttackMoveSO>();
+                AssetDatabase.CreateAsset(so, assetPath);
+            }
+
+            so.MoveId = moveId;
+            so.AnimatorStateName = stateName;
+            so.ClipDuration = clipDur;
+            so.PlaybackSpeed = speed;
+            so.CrossfadeDuration = crossfade;
+            so.IsFinisher = isFinisher;
+
+            so.ComboBufferStart = bufStart;
+            so.ComboBranchTime = branchT;
+            so.MoveCancelTime = cancelT;
+            so.HitboxStart = hitStart;
+            so.HitboxEnd = hitEnd;
+
+            so.ForwardLungeDistance = lungeDist;
+            so.LungeStart = lungeStart;
+            so.LungeEnd = lungeEnd;
+            so.Damage = dmg;
+            so.HitstopDuration = hitstop;
+            so.CameraShakeIntensity = shake;
+            so.CameraFovPunch = fovPunch;
+
+            so.VfxTriggerTime = vfxTriggerT;
+            so.UseBladeTrail = true;
+            so.TrailStart = trailStart;
+            so.TrailEnd = trailEnd;
+
+            // Preserve any user-assigned custom VFX prefab & offset/rotation when re-running builder
+            if (isNew)
+            {
+                so.VfxAnchor = CombatVfxAnchor.ChestForward;
+                so.VfxLocalOffset = Vector3.zero;
+                so.VfxLocalEuler = defaultVfxEuler;
+                so.VfxLocalScale = Vector3.one;
+                so.VfxLifetime = 1.4f;
+                so.HitImpactLifetime = 1.0f;
+            }
+
+            EditorUtility.SetDirty(so);
+            return so;
         }
 
         private static LocomotionConfigSO CreateOrLoadConfig(StringBuilder sb)
@@ -403,8 +641,28 @@ namespace AetherBlade.Editor
             AddSmoothTransition(stBrake, stFlight, 0.24f, false, 0.0f, (AnimatorConditionMode.If, "HasInput"));
             AddSmoothTransition(stBrake, stIdleHover, 0.32f, true, 0.72f, (AnimatorConditionMode.IfNot, "HasInput"));
 
+            // 3-Hit Light Combo Combat States (triggered via CrossFadeInFixedTime from AeronCombatController)
+            AnimationClip slash01 = LoadClip($"{CombatAnimDir}/Aeron_Slash_01.fbx");
+            AnimationClip slash02 = LoadClip($"{CombatAnimDir}/Aeron_Slash_02.fbx");
+            AnimationClip slash03 = LoadClip($"{CombatAnimDir}/Aeron_Slash_03_Finisher.fbx");
+
+            AnimatorState stSlash01 = sm.AddState("Attack_Slash_01");
+            stSlash01.motion = slash01;
+            AddSmoothTransition(stSlash01, stIdleHover, 0.14f, true, 0.96f);
+            if (slash01 != null) wiredClips++;
+
+            AnimatorState stSlash02 = sm.AddState("Attack_Slash_02");
+            stSlash02.motion = slash02;
+            AddSmoothTransition(stSlash02, stIdleHover, 0.14f, true, 0.96f);
+            if (slash02 != null) wiredClips++;
+
+            AnimatorState stSlash03 = sm.AddState("Attack_Slash_03_Finisher");
+            stSlash03.motion = slash03;
+            AddSmoothTransition(stSlash03, stIdleHover, 0.16f, true, 0.96f);
+            if (slash03 != null) wiredClips++;
+
             EditorUtility.SetDirty(controller);
-            sb.AppendLine($"Movement AnimatorController: {ControllerPath} (Always-Hover WASD, Active Clips={wiredClips}, Default=Idle_Hover)");
+            sb.AppendLine($"Movement AnimatorController: {ControllerPath} (Always-Hover WASD + 3-Hit Combo, Active Clips={wiredClips}, Default=Idle_Hover)");
             return controller;
         }
 
@@ -478,7 +736,11 @@ namespace AetherBlade.Editor
             return null;
         }
 
-        private static GameObject BuildPlayerPrefab(AnimatorController controller, LocomotionConfigSO config, StringBuilder sb)
+        private static GameObject BuildPlayerPrefab(
+            AnimatorController controller,
+            LocomotionConfigSO config,
+            AttackMoveSO[] comboChain,
+            StringBuilder sb)
         {
             GameObject basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BaseAeronPrefabPath);
             if (basePrefab == null)
@@ -510,6 +772,13 @@ namespace AetherBlade.Editor
             }
 
             AeronMovementController moveCtrl = root.AddComponent<AeronMovementController>();
+            AeronCombatController combatCtrl = root.AddComponent<AeronCombatController>();
+            AeronCombatVfxBridge vfxBridge = root.AddComponent<AeronCombatVfxBridge>();
+
+            // Dedicated ChestForward anchor for custom slash VFX spawning
+            var chestAnchorGo = new GameObject("ChestVfxAnchor");
+            chestAnchorGo.transform.SetParent(root.transform, false);
+            chestAnchorGo.transform.SetLocalPositionAndRotation(new Vector3(0.0f, 0.85f, 0.35f), Quaternion.identity);
 
             // Wrap PF_Aeron as child Aeron_Visual so Animator root transforms evaluate cleanly in local space.
             GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(basePrefab, root.transform);
@@ -526,25 +795,52 @@ namespace AetherBlade.Editor
                 anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             }
 
-            AeronSwordGroundSparkController sparkCtrl = visual.GetComponent<AeronSwordGroundSparkController>();
+            AeronSwordGroundSparkController sparkCtrl = visual.GetComponentInChildren<AeronSwordGroundSparkController>(true);
             if (sparkCtrl != null)
             {
                 sparkCtrl.SetSimulatedGlideSpeed(0.0f);
             }
+
+            Transform weaponSocket = sparkCtrl != null ? sparkCtrl.WeaponSocket : null;
+            Transform swordTipSocket = sparkCtrl != null ? sparkCtrl.SwordTipSocket : null;
+            if (weaponSocket == null) weaponSocket = FindDeepChild(visual.transform, "Hand_R_WeaponSocket");
+            if (swordTipSocket == null) swordTipSocket = FindDeepChild(visual.transform, "SwordTip_Socket");
 
             var soMove = new SerializedObject(moveCtrl);
             soMove.FindProperty("m_Config").objectReferenceValue = config;
             soMove.FindProperty("m_VisualTransform").objectReferenceValue = visual.transform;
             soMove.FindProperty("m_Animator").objectReferenceValue = anim;
             soMove.FindProperty("m_SparkController").objectReferenceValue = sparkCtrl;
+            soMove.FindProperty("m_CombatController").objectReferenceValue = combatCtrl;
             soMove.ApplyModifiedPropertiesWithoutUndo();
+
+            var soCombat = new SerializedObject(combatCtrl);
+            SerializedProperty chainProp = soCombat.FindProperty("m_LightComboChain");
+            chainProp.arraySize = comboChain != null ? comboChain.Length : 0;
+            for (int i = 0; i < chainProp.arraySize; i++)
+            {
+                chainProp.GetArrayElementAtIndex(i).objectReferenceValue = comboChain[i];
+            }
+            soCombat.FindProperty("m_Animator").objectReferenceValue = anim;
+            soCombat.FindProperty("m_InputReader").objectReferenceValue = reader;
+            soCombat.FindProperty("m_WeaponSocket").objectReferenceValue = weaponSocket;
+            soCombat.FindProperty("m_SwordTipSocket").objectReferenceValue = swordTipSocket;
+            soCombat.ApplyModifiedPropertiesWithoutUndo();
+
+            var soVfx = new SerializedObject(vfxBridge);
+            soVfx.FindProperty("m_CombatController").objectReferenceValue = combatCtrl;
+            soVfx.FindProperty("m_CharacterRoot").objectReferenceValue = root.transform;
+            soVfx.FindProperty("m_ChestAnchor").objectReferenceValue = chestAnchorGo.transform;
+            soVfx.FindProperty("m_WeaponSocket").objectReferenceValue = weaponSocket;
+            soVfx.FindProperty("m_SwordTipSocket").objectReferenceValue = swordTipSocket;
+            soVfx.ApplyModifiedPropertiesWithoutUndo();
 
             float ccRadius = cc.radius;
             float ccHeight = cc.height;
             float ccSkinWidth = cc.skinWidth;
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
-            sb.AppendLine($"Player Prefab: {PlayerPrefabPath} (Child=Aeron_Visual, Animator={hasAnimator}, CC=({ccRadius},{ccHeight},{ccSkinWidth}))");
+            sb.AppendLine($"Player Prefab: {PlayerPrefabPath} (Child=Aeron_Visual, Animator={hasAnimator}, Combat3Hit=True, VfxBridge=True, WeaponSocket={weaponSocket != null}, SwordTip={swordTipSocket != null}, CC=({ccRadius},{ccHeight},{ccSkinWidth}))");
             return saved;
         }
 
@@ -552,14 +848,19 @@ namespace AetherBlade.Editor
         {
             Scene sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.18f, 0.20f, 0.24f, 1.0f);
+            // Bright overcast architectural courtyard lighting so Aeron's pitch-black shadow silhouette & white halo pop clearly
+            Color skyMistColor = new Color(0.70f, 0.76f, 0.84f, 1.0f);
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.74f, 0.80f, 0.88f, 1.0f);
+            RenderSettings.ambientEquatorColor = new Color(0.58f, 0.62f, 0.68f, 1.0f);
+            RenderSettings.ambientGroundColor = new Color(0.38f, 0.40f, 0.44f, 1.0f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.09f, 0.105f, 0.135f, 1.0f);
-            RenderSettings.fogDensity = 0.012f;
+            RenderSettings.fogColor = skyMistColor;
+            RenderSettings.fogDensity = 0.0055f;
 
-            Material matFloor = AssetDatabase.LoadAssetAtPath<Material>(MatFloorPath);
+            BuildSandboxMaterials(out Material matFloor, out Material matPillar, out Material matDummy);
+            VolumeProfile profile = BuildOrUpdateSandboxVolumeProfile();
 
             // Arena Floor (Y = 0 top surface)
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -569,30 +870,29 @@ namespace AetherBlade.Editor
             if (matFloor != null) floor.GetComponent<MeshRenderer>().sharedMaterial = matFloor;
 
             // Spatial reference pillars so movement speed & sprint feel readable
-            CreateObstacle("Pillar_NW", new Vector3(-8.0f, 2.0f, 10.0f), new Vector3(2.0f, 4.0f, 2.0f), matFloor);
-            CreateObstacle("Pillar_NE", new Vector3(8.0f, 2.0f, 10.0f), new Vector3(2.0f, 4.0f, 2.0f), matFloor);
-            CreateObstacle("Pillar_SW", new Vector3(-12.0f, 2.0f, -8.0f), new Vector3(2.0f, 4.0f, 2.0f), matFloor);
-            CreateObstacle("Pillar_SE", new Vector3(12.0f, 2.0f, -8.0f), new Vector3(2.0f, 4.0f, 2.0f), matFloor);
-            CreateObstacle("Monolith_CenterFar", new Vector3(0.0f, 2.5f, 22.0f), new Vector3(6.0f, 5.0f, 1.5f), matFloor);
+            CreateObstacle("Pillar_NW", new Vector3(-8.0f, 2.0f, 10.0f), new Vector3(2.0f, 4.0f, 2.0f), matPillar);
+            CreateObstacle("Pillar_NE", new Vector3(8.0f, 2.0f, 10.0f), new Vector3(2.0f, 4.0f, 2.0f), matPillar);
+            CreateObstacle("Pillar_SW", new Vector3(-12.0f, 2.0f, -8.0f), new Vector3(2.0f, 4.0f, 2.0f), matPillar);
+            CreateObstacle("Pillar_SE", new Vector3(12.0f, 2.0f, -8.0f), new Vector3(2.0f, 4.0f, 2.0f), matPillar);
+            CreateObstacle("Monolith_CenterFar", new Vector3(0.0f, 2.5f, 22.0f), new Vector3(6.0f, 5.0f, 1.5f), matPillar);
 
-            // Lighting matching Aeron lookdev
+            // Bright Daylight / Overcast Key + Cool Fill lighting
             var keyGo = new GameObject("Directional Light (Key)", typeof(Light));
             Light keyLight = keyGo.GetComponent<Light>();
             keyLight.type = LightType.Directional;
-            keyLight.color = new Color(0.96f, 0.98f, 1.0f, 1.0f);
-            keyLight.intensity = 1.45f;
+            keyLight.color = new Color(1.0f, 0.98f, 0.95f, 1.0f);
+            keyLight.intensity = 2.25f;
             keyLight.shadows = LightShadows.Soft;
-            keyGo.transform.rotation = Quaternion.Euler(46.0f, -32.0f, 0.0f);
+            keyGo.transform.rotation = Quaternion.Euler(48.0f, -32.0f, 0.0f);
 
-            var rimGo = new GameObject("Directional Light (Rim)", typeof(Light));
+            var rimGo = new GameObject("Directional Light (Fill)", typeof(Light));
             Light rimLight = rimGo.GetComponent<Light>();
             rimLight.type = LightType.Directional;
-            rimLight.color = new Color(0.75f, 0.84f, 1.0f, 1.0f);
-            rimLight.intensity = 0.85f;
+            rimLight.color = new Color(0.84f, 0.91f, 1.0f, 1.0f);
+            rimLight.intensity = 0.95f;
             rimLight.shadows = LightShadows.None;
-            rimGo.transform.rotation = Quaternion.Euler(22.0f, 152.0f, 0.0f);
+            rimGo.transform.rotation = Quaternion.Euler(26.0f, 148.0f, 0.0f);
 
-            VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath);
             if (profile != null)
             {
                 var volGo = new GameObject("Global Volume", typeof(Volume));
@@ -608,38 +908,53 @@ namespace AetherBlade.Editor
 
             Animator playerAnim = playerInst.GetComponentInChildren<Animator>(true);
             AeronMovementController moveCtrl = playerInst.GetComponent<AeronMovementController>();
+            AeronCombatController combatCtrl = playerInst.GetComponent<AeronCombatController>();
             MovementInputReader inputReader = playerInst.GetComponent<MovementInputReader>();
             AeronSwordGroundSparkController sparkCtrl = playerInst.GetComponentInChildren<AeronSwordGroundSparkController>(true);
 
-            // Follow Camera
+            // Training Dummies right in front of Aeron for combo hitbox & lock-on testing
+            CreateTrainingDummy("TrainingDummy_A", "Void Dummy A", new Vector3(0.0f, 0.0f, 4.2f), matDummy);
+            CreateTrainingDummy("TrainingDummy_B", "Void Dummy B", new Vector3(3.1f, 0.0f, 5.4f), matDummy);
+
+            // Elden Ring / AAA Third-Person Follow Camera
             var camGo = new GameObject("Main Camera", typeof(UnityEngine.Camera), typeof(AudioListener), typeof(AeronFollowCamera));
             camGo.tag = "MainCamera";
             UnityEngine.Camera cam = camGo.GetComponent<UnityEngine.Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.10f, 0.115f, 0.145f, 1.0f);
+            cam.backgroundColor = skyMistColor;
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 160.0f;
             cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
-
-            AeronFollowCamera followCam = camGo.GetComponent<AeronFollowCamera>();
-            followCam.Configure(playerInst.transform, moveCtrl, inputReader);
-            var soCam = new SerializedObject(followCam);
-            soCam.FindProperty("m_Target").objectReferenceValue = playerInst.transform;
-            soCam.FindProperty("m_MovementController").objectReferenceValue = moveCtrl;
-            soCam.FindProperty("m_InputReader").objectReferenceValue = inputReader;
-            soCam.ApplyModifiedPropertiesWithoutUndo();
-
-            // Wire camera transform into AeronMovementController
-            var soMove = new SerializedObject(moveCtrl);
-            soMove.FindProperty("m_CameraTransform").objectReferenceValue = camGo.transform;
-            soMove.ApplyModifiedPropertiesWithoutUndo();
 
             // EventSystem
             var evGo = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             evGo.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
 
-            // Minimal HUD
-            BuildSandboxHud(moveCtrl, playerAnim, sparkCtrl);
+            AeronFollowCamera followCam = camGo.GetComponent<AeronFollowCamera>();
+
+            // Minimal HUD + Elden Ring Lock-On Reticle
+            RectTransform lockOnReticle = BuildSandboxHud(moveCtrl, combatCtrl, followCam, playerAnim, sparkCtrl);
+
+            followCam.Configure(playerInst.transform, moveCtrl, inputReader, lockOnReticle);
+            var soCam = new SerializedObject(followCam);
+            soCam.FindProperty("m_Target").objectReferenceValue = playerInst.transform;
+            soCam.FindProperty("m_MovementController").objectReferenceValue = moveCtrl;
+            soCam.FindProperty("m_InputReader").objectReferenceValue = inputReader;
+            soCam.FindProperty("m_LockOnReticle").objectReferenceValue = lockOnReticle;
+            soCam.ApplyModifiedPropertiesWithoutUndo();
+
+            // Wire camera references into AeronMovementController & AeronCombatController
+            var soMove = new SerializedObject(moveCtrl);
+            soMove.FindProperty("m_CameraTransform").objectReferenceValue = camGo.transform;
+            soMove.FindProperty("m_FollowCamera").objectReferenceValue = followCam;
+            soMove.ApplyModifiedPropertiesWithoutUndo();
+
+            if (combatCtrl != null)
+            {
+                var soCombat = new SerializedObject(combatCtrl);
+                soCombat.FindProperty("m_FollowCamera").objectReferenceValue = followCam;
+                soCombat.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             AppendMovementAudit(playerInst, playerAnim, sb);
 
@@ -648,7 +963,220 @@ namespace AetherBlade.Editor
             {
                 EditorSceneManager.OpenScene(SandboxScenePath, OpenSceneMode.Single);
             }
-            sb.AppendLine($"Sandbox Scene: {SandboxScenePath}");
+            sb.AppendLine($"Sandbox Scene: {SandboxScenePath} (BrightDaylight=True, TrainingDummies=2, FreeLookAttack=True)");
+        }
+
+        private static void BuildSandboxMaterials(out Material matFloor, out Material matPillar, out Material matDummy)
+        {
+            Texture2D gridTex = BuildOrLoadSandboxGridTexture();
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null) urpLit = Shader.Find("Standard");
+
+            matFloor = GetOrCreateLitMaterial(SandboxFloorMatPath, urpLit);
+            matFloor.SetTexture("_BaseMap", gridTex);
+            matFloor.mainTexture = gridTex;
+            matFloor.SetTextureScale("_BaseMap", new Vector2(40.0f, 40.0f));
+            matFloor.SetColor("_BaseColor", new Color(0.84f, 0.87f, 0.91f, 1.0f));
+            matFloor.SetFloat("_Smoothness", 0.18f);
+            matFloor.SetFloat("_Metallic", 0.0f);
+            EditorUtility.SetDirty(matFloor);
+
+            matPillar = GetOrCreateLitMaterial(SandboxPillarMatPath, urpLit);
+            matPillar.SetColor("_BaseColor", new Color(0.62f, 0.66f, 0.72f, 1.0f));
+            matPillar.SetFloat("_Smoothness", 0.22f);
+            matPillar.SetFloat("_Metallic", 0.05f);
+            EditorUtility.SetDirty(matPillar);
+
+            matDummy = GetOrCreateLitMaterial(SandboxDummyMatPath, urpLit);
+            matDummy.SetColor("_BaseColor", new Color(0.48f, 0.51f, 0.57f, 1.0f));
+            matDummy.SetFloat("_Smoothness", 0.38f);
+            matDummy.SetFloat("_Metallic", 0.18f);
+            matDummy.EnableKeyword("_EMISSION");
+            matDummy.SetColor("_EmissionColor", Color.black);
+            EditorUtility.SetDirty(matDummy);
+        }
+
+        private static Material GetOrCreateLitMaterial(string assetPath, Shader shader)
+        {
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, assetPath);
+            }
+            else if (shader != null && mat.shader != shader)
+            {
+                mat.shader = shader;
+            }
+            return mat;
+        }
+
+        private static Texture2D BuildOrLoadSandboxGridTexture()
+        {
+            const int size = 512;
+            if (!File.Exists(SandboxFloorGridTexPath))
+            {
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                Color tileA = new Color(0.82f, 0.85f, 0.89f, 1.0f);
+                Color tileB = new Color(0.77f, 0.80f, 0.85f, 1.0f);
+                Color minorLine = new Color(0.66f, 0.70f, 0.76f, 1.0f);
+                Color majorLine = new Color(0.54f, 0.59f, 0.66f, 1.0f);
+
+                var pixels = new Color[size * size];
+                for (int y = 0; y < size; y++)
+                {
+                    bool isMajorY = y < 4 || y >= size - 4;
+                    bool isMinorY = Math.Abs(y - size / 2) < 2;
+                    int cellY = y < size / 2 ? 0 : 1;
+
+                    for (int x = 0; x < size; x++)
+                    {
+                        bool isMajorX = x < 4 || x >= size - 4;
+                        bool isMinorX = Math.Abs(x - size / 2) < 2;
+                        int cellX = x < size / 2 ? 0 : 1;
+
+                        Color c = ((cellX + cellY) % 2 == 0) ? tileA : tileB;
+                        if (isMinorX || isMinorY) c = minorLine;
+                        if (isMajorX || isMajorY) c = majorLine;
+                        pixels[y * size + x] = c;
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+
+                File.WriteAllBytes(SandboxFloorGridTexPath, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(SandboxFloorGridTexPath, ImportAssetOptions.ForceSynchronousImport);
+
+                TextureImporter ti = AssetImporter.GetAtPath(SandboxFloorGridTexPath) as TextureImporter;
+                if (ti != null)
+                {
+                    ti.sRGBTexture = true;
+                    ti.wrapMode = TextureWrapMode.Repeat;
+                    ti.anisoLevel = 8;
+                    ti.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(SandboxFloorGridTexPath);
+        }
+
+        private static VolumeProfile BuildOrUpdateSandboxVolumeProfile()
+        {
+            VolumeProfile vp = AssetDatabase.LoadAssetAtPath<VolumeProfile>(SandboxVolumeProfilePath);
+            if (vp == null)
+            {
+                vp = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(vp, SandboxVolumeProfilePath);
+            }
+
+            if (!vp.TryGet(out Tonemapping tone)) tone = vp.Add<Tonemapping>(true);
+            tone.mode.overrideState = true;
+            tone.mode.value = TonemappingMode.ACES;
+
+            if (!vp.TryGet(out Bloom bloom)) bloom = vp.Add<Bloom>(true);
+            bloom.threshold.overrideState = true;
+            bloom.threshold.value = 1.25f;
+            bloom.intensity.overrideState = true;
+            bloom.intensity.value = 0.35f;
+            bloom.scatter.overrideState = true;
+            bloom.scatter.value = 0.65f;
+
+            if (!vp.TryGet(out Vignette vig)) vig = vp.Add<Vignette>(true);
+            vig.intensity.overrideState = true;
+            vig.intensity.value = 0.10f;
+            vig.smoothness.overrideState = true;
+            vig.smoothness.value = 0.35f;
+
+            if (!vp.TryGet(out ColorAdjustments adj)) adj = vp.Add<ColorAdjustments>(true);
+            adj.postExposure.overrideState = true;
+            adj.postExposure.value = 0.18f;
+            adj.contrast.overrideState = true;
+            adj.contrast.value = 6.0f;
+
+            EditorUtility.SetDirty(vp);
+            return vp;
+        }
+
+        private static void CreateTrainingDummy(string goName, string displayName, Vector3 worldPos, Material baseMat)
+        {
+            var root = new GameObject(goName);
+            root.transform.SetPositionAndRotation(worldPos, Quaternion.Euler(0.0f, 180.0f, 0.0f));
+
+            CapsuleCollider col = root.AddComponent<CapsuleCollider>();
+            col.radius = 0.42f;
+            col.height = 1.95f;
+            col.center = new Vector3(0.0f, 0.975f, 0.0f);
+
+            var visualPivot = new GameObject("VisualPivot");
+            visualPivot.transform.SetParent(root.transform, false);
+
+            // Pedestal base
+            GameObject pedestal = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pedestal.name = "Pedestal";
+            UnityEngine.Object.DestroyImmediate(pedestal.GetComponent<Collider>());
+            pedestal.transform.SetParent(visualPivot.transform, false);
+            pedestal.transform.localPosition = new Vector3(0.0f, 0.08f, 0.0f);
+            pedestal.transform.localScale = new Vector3(0.75f, 0.08f, 0.75f);
+            if (baseMat != null) pedestal.GetComponent<MeshRenderer>().sharedMaterial = baseMat;
+
+            // Torso pillar
+            GameObject torso = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            torso.name = "Torso";
+            UnityEngine.Object.DestroyImmediate(torso.GetComponent<Collider>());
+            torso.transform.SetParent(visualPivot.transform, false);
+            torso.transform.localPosition = new Vector3(0.0f, 0.96f, 0.0f);
+            torso.transform.localScale = new Vector3(0.56f, 0.68f, 0.56f);
+            if (baseMat != null) torso.GetComponent<MeshRenderer>().sharedMaterial = baseMat;
+
+            // Crossbar shoulders (silhouette readability)
+            GameObject shoulders = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            shoulders.name = "Shoulders";
+            UnityEngine.Object.DestroyImmediate(shoulders.GetComponent<Collider>());
+            shoulders.transform.SetParent(visualPivot.transform, false);
+            shoulders.transform.localPosition = new Vector3(0.0f, 1.32f, 0.0f);
+            shoulders.transform.localScale = new Vector3(0.95f, 0.16f, 0.24f);
+            if (baseMat != null) shoulders.GetComponent<MeshRenderer>().sharedMaterial = baseMat;
+
+            // Head orb
+            GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.name = "Head";
+            UnityEngine.Object.DestroyImmediate(head.GetComponent<Collider>());
+            head.transform.SetParent(visualPivot.transform, false);
+            head.transform.localPosition = new Vector3(0.0f, 1.72f, 0.0f);
+            head.transform.localScale = new Vector3(0.32f, 0.34f, 0.32f);
+            if (baseMat != null) head.GetComponent<MeshRenderer>().sharedMaterial = baseMat;
+
+            var lockOnGo = new GameObject("LockOnPoint");
+            lockOnGo.transform.SetParent(visualPivot.transform, false);
+            lockOnGo.transform.localPosition = new Vector3(0.0f, 1.12f, 0.0f);
+
+            Renderer[] rends = visualPivot.GetComponentsInChildren<Renderer>(true);
+            CombatTrainingDummy dummy = root.AddComponent<CombatTrainingDummy>();
+            dummy.Configure(displayName, lockOnGo.transform, visualPivot.transform, rends);
+
+            var soDummy = new SerializedObject(dummy);
+            soDummy.FindProperty("m_DisplayName").stringValue = displayName;
+            soDummy.FindProperty("m_LockOnPoint").objectReferenceValue = lockOnGo.transform;
+            soDummy.FindProperty("m_VisualPivot").objectReferenceValue = visualPivot.transform;
+            SerializedProperty rProp = soDummy.FindProperty("m_FlashRenderers");
+            rProp.arraySize = rends.Length;
+            for (int i = 0; i < rends.Length; i++)
+            {
+                rProp.GetArrayElementAtIndex(i).objectReferenceValue = rends[i];
+            }
+            soDummy.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Transform FindDeepChild(Transform parent, string name)
+        {
+            if (parent == null) return null;
+            if (parent.name == name) return parent;
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform hit = FindDeepChild(parent.GetChild(i), name);
+                if (hit != null) return hit;
+            }
+            return null;
         }
 
         private static void CreateObstacle(string name, Vector3 pos, Vector3 scale, Material mat)
@@ -660,7 +1188,12 @@ namespace AetherBlade.Editor
             if (mat != null) go.GetComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
-        private static void BuildSandboxHud(AeronMovementController moveCtrl, Animator anim, AeronSwordGroundSparkController sparkCtrl)
+        private static RectTransform BuildSandboxHud(
+            AeronMovementController moveCtrl,
+            AeronCombatController combatCtrl,
+            AeronFollowCamera followCam,
+            Animator anim,
+            AeronSwordGroundSparkController sparkCtrl)
         {
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (font == null) font = Font.CreateDynamicFontFromOSFont("Arial", 14);
@@ -678,8 +1211,8 @@ namespace AetherBlade.Editor
             pRt.anchorMax = new Vector2(0.0f, 1.0f);
             pRt.pivot = new Vector2(0.0f, 1.0f);
             pRt.anchoredPosition = new Vector2(18.0f, -18.0f);
-            pRt.sizeDelta = new Vector2(820.0f, 76.0f);
-            panelGo.GetComponent<Image>().color = new Color(0.05f, 0.06f, 0.08f, 0.80f);
+            pRt.sizeDelta = new Vector2(1060.0f, 84.0f);
+            panelGo.GetComponent<Image>().color = new Color(0.04f, 0.05f, 0.07f, 0.82f);
 
             var txtGo = new GameObject("StatusText", typeof(RectTransform), typeof(Text));
             txtGo.transform.SetParent(panelGo.transform, false);
@@ -694,17 +1227,42 @@ namespace AetherBlade.Editor
             txt.fontSize = 15;
             txt.color = new Color(0.92f, 0.95f, 0.99f, 1.0f);
             txt.alignment = TextAnchor.MiddleLeft;
-            txt.text = "Initializing Aeron Movement Sandbox...";
+            txt.text = "Initializing Aeron Combat & Hover Sandbox...";
+
+            // Elden Ring Style Glowing Lock-On Reticle (white diamond dot + subtle dark ring)
+            var reticleGo = new GameObject("LockOnReticle", typeof(RectTransform), typeof(Image));
+            reticleGo.transform.SetParent(canvasGo.transform, false);
+            RectTransform retRt = reticleGo.GetComponent<RectTransform>();
+            retRt.sizeDelta = new Vector2(18.0f, 18.0f);
+            retRt.localRotation = Quaternion.Euler(0.0f, 0.0f, 45.0f);
+            Image retOuter = reticleGo.GetComponent<Image>();
+            retOuter.color = new Color(0.05f, 0.05f, 0.07f, 0.80f);
+            retOuter.raycastTarget = false;
+
+            var innerDotGo = new GameObject("InnerCore", typeof(RectTransform), typeof(Image));
+            innerDotGo.transform.SetParent(reticleGo.transform, false);
+            RectTransform innerRt = innerDotGo.GetComponent<RectTransform>();
+            innerRt.anchorMin = new Vector2(0.5f, 0.5f);
+            innerRt.anchorMax = new Vector2(0.5f, 0.5f);
+            innerRt.sizeDelta = new Vector2(10.0f, 10.0f);
+            Image innerImg = innerDotGo.GetComponent<Image>();
+            innerImg.color = new Color(1.0f, 1.0f, 1.0f, 0.98f);
+            innerImg.raycastTarget = false;
+            reticleGo.SetActive(false);
 
             MovementDebugHud hud = canvasGo.AddComponent<MovementDebugHud>();
-            hud.Configure(moveCtrl, anim, sparkCtrl, txt);
+            hud.Configure(moveCtrl, anim, sparkCtrl, txt, combatCtrl, followCam);
             var soHud = new SerializedObject(hud);
             soHud.FindProperty("m_Controller").objectReferenceValue = moveCtrl;
+            soHud.FindProperty("m_CombatController").objectReferenceValue = combatCtrl;
+            soHud.FindProperty("m_FollowCamera").objectReferenceValue = followCam;
             soHud.FindProperty("m_Animator").objectReferenceValue = anim;
             soHud.FindProperty("m_SparkController").objectReferenceValue = sparkCtrl;
             soHud.FindProperty("m_StatusText").objectReferenceValue = txt;
             soHud.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(hud);
+
+            return retRt;
         }
 
         private static void EnsureSceneInBuildSettings(string scenePath)

@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 8910781765050790034}
   - component: {fileID: 2366742443262631222}
   - component: {fileID: 6718600260157169026}
+  - component: {fileID: 2596921916689424667}
+  - component: {fileID: 2606856806528011557}
   m_Layer: 0
   m_Name: PF_Aeron_Player
   m_TagString: Untagged
@@ -32,6 +34,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 7930989246338818097}
   - {fileID: 3431465255689309513}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -90,6 +93,89 @@ MonoBehaviour:
   m_VisualTransform: {fileID: 3431465255689309513}
   m_Animator: {fileID: 5103573979552437780}
   m_SparkController: {fileID: 7593056430300529181}
+  m_CombatController: {fileID: 2596921916689424667}
+  m_FollowCamera: {fileID: 0}
+--- !u!114 &2596921916689424667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1979460707139966676}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c06a095ed72f1845a0b98eab554d0ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AetherBlade.Runtime::AetherBlade.Combat.AeronCombatController
+  m_LightComboChain:
+  - {fileID: 11400000, guid: 5c34c0fadc7b2c14d8b807f5e601eadb, type: 2}
+  - {fileID: 11400000, guid: ca6fb4467eb39de438fe3146b0461d48, type: 2}
+  - {fileID: 11400000, guid: cfb9b6af78acabd4cabfd359c2e4cae4, type: 2}
+  m_SwordHitRadius: 0.3
+  m_SwordTipExtend: 0.18
+  m_HitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ReturnCrossfade: 0.16
+  m_AutoLockOnAttack: 1
+  m_AutoEngageCameraLockOn: 0
+  m_AutoLockRange: 6.5
+  m_IdealStrikeDistance: 1.25
+  m_Animator: {fileID: 5103573979552437780}
+  m_InputReader: {fileID: 2366742443262631222}
+  m_FollowCamera: {fileID: 0}
+  m_WeaponSocket: {fileID: 6436742851290052049}
+  m_SwordTipSocket: {fileID: 4399399265691812497}
+--- !u!114 &2606856806528011557
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1979460707139966676}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c2203044351ee248926bc975ebd77ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AetherBlade.Runtime::AetherBlade.Combat.AeronCombatVfxBridge
+  m_CombatController: {fileID: 2596921916689424667}
+  m_CharacterRoot: {fileID: 1167458878474652782}
+  m_ChestAnchor: {fileID: 7930989246338818097}
+  m_WeaponSocket: {fileID: 6436742851290052049}
+  m_SwordTipSocket: {fileID: 4399399265691812497}
+  m_CustomBladeTrail: {fileID: 0}
+  m_DrawDebugGizmos: 1
+--- !u!1 &6440818062414395433
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7930989246338818097}
+  m_Layer: 0
+  m_Name: ChestVfxAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7930989246338818097
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6440818062414395433}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.85, z: 0.35}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1167458878474652782}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &3431465255689309512
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -164,9 +250,19 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4588225542149325094, guid: eabb17ee12d4d7645b4e0067deaadcf2, type: 3}
   m_PrefabInstance: {fileID: 3431465255689309512}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &4399399265691812497 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1338357621984858073, guid: eabb17ee12d4d7645b4e0067deaadcf2, type: 3}
+  m_PrefabInstance: {fileID: 3431465255689309512}
+  m_PrefabAsset: {fileID: 0}
 --- !u!95 &5103573979552437780 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 7587591233545083740, guid: eabb17ee12d4d7645b4e0067deaadcf2, type: 3}
+  m_PrefabInstance: {fileID: 3431465255689309512}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6436742851290052049 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8560468767838664857, guid: eabb17ee12d4d7645b4e0067deaadcf2, type: 3}
   m_PrefabInstance: {fileID: 3431465255689309512}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &7593056430300529181 stripped

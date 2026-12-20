@@ -1,4 +1,6 @@
 using AetherBlade.Aeron;
+using AetherBlade.Camera;
+using AetherBlade.Combat;
 using UnityEngine;
 
 namespace AetherBlade.Movement
@@ -27,6 +29,8 @@ namespace AetherBlade.Movement
         [SerializeField] private Transform m_VisualTransform;
         [SerializeField] private Animator m_Animator;
         [SerializeField] private AeronSwordGroundSparkController m_SparkController;
+        [SerializeField] private AeronCombatController m_CombatController;
+        [SerializeField] private AeronFollowCamera m_FollowCamera;
 
         private CharacterController _controller;
         private MovementInputReader _inputReader;
@@ -67,10 +71,17 @@ namespace AetherBlade.Movement
             {
                 m_SparkController = GetComponentInChildren<AeronSwordGroundSparkController>(true);
             }
-
+            if (m_CombatController == null)
+            {
+                m_CombatController = GetComponent<AeronCombatController>();
+            }
             if (m_CameraTransform == null && UnityEngine.Camera.main != null)
             {
                 m_CameraTransform = UnityEngine.Camera.main.transform;
+            }
+            if (m_FollowCamera == null && m_CameraTransform != null)
+            {
+                m_FollowCamera = m_CameraTransform.GetComponent<AeronFollowCamera>();
             }
 
             if (m_Config != null)
@@ -117,6 +128,26 @@ namespace AetherBlade.Movement
                 _useHoverGlideMode = !_useHoverGlideMode;
             }
 
+            float dt = Time.deltaTime;
+
+            // Combat override: hand off horizontal lunge & attack facing to AeronCombatController
+            if (m_CombatController != null && m_CombatController.IsAttacking)
+            {
+                _solver.Reset();
+                _lastOutput = new LocomotionStepOutput
+                {
+                    HorizontalVelocity = m_CombatController.CombatHorizontalVelocity,
+                    DesiredFacingXZ = m_CombatController.AttackFacingXZ,
+                    CurrentSpeed = m_CombatController.CombatHorizontalVelocity.magnitude,
+                    PreferHoverIdle = _useHoverGlideMode,
+                };
+
+                ApplyRotation(_lastOutput.DesiredFacingXZ, dt, overrideTurnSpeed: 760.0f);
+                ApplyHorizontalAndGravityMove(_lastOutput.HorizontalVelocity, dt);
+                UpdateVisualGroundOffset(in _lastOutput, dt);
+                return;
+            }
+
             ResolveCameraAxes(out Vector3 camFwdXZ, out Vector3 camRightXZ);
 
             var stepInput = new LocomotionStepInput
@@ -129,10 +160,21 @@ namespace AetherBlade.Movement
                 UseHoverGlideMode = _useHoverGlideMode,
             };
 
-            float dt = Time.deltaTime;
             _lastOutput = _solver.Step(in stepInput, dt);
 
-            ApplyRotation(_lastOutput.DesiredFacingXZ, dt);
+            // Elden Ring Lock-On strafe facing: face locked target when hovering/gliding (free facing when sprinting)
+            Vector3 desiredFacing = _lastOutput.DesiredFacingXZ;
+            if (m_FollowCamera != null && m_FollowCamera.IsLockedOn && !_lastOutput.IsSprinting)
+            {
+                Vector3 toTarget = m_FollowCamera.LockedTargetPosition - _selfTransform.position;
+                toTarget.y = 0.0f;
+                if (toTarget.sqrMagnitude > 1e-4f)
+                {
+                    desiredFacing = toTarget.normalized;
+                }
+            }
+
+            ApplyRotation(desiredFacing, dt);
             ApplyHorizontalAndGravityMove(_lastOutput.HorizontalVelocity, dt);
             UpdateVisualGroundOffset(in _lastOutput, dt);
             PushAnimatorParameters(in _lastOutput, dt);
@@ -187,10 +229,12 @@ namespace AetherBlade.Movement
             rightXZ = Vector3.right;
         }
 
-        private void ApplyRotation(Vector3 desiredFacingXZ, float dt)
+        private void ApplyRotation(Vector3 desiredFacingXZ, float dt, float overrideTurnSpeed = -1.0f)
         {
             if (desiredFacingXZ.sqrMagnitude <= 1e-6f) return;
-            float turnSpeed = m_Config != null ? m_Config.TurnSpeedDegPerSec : 380.0f;
+            float turnSpeed = overrideTurnSpeed > 0.0f
+                ? overrideTurnSpeed
+                : (m_Config != null ? m_Config.TurnSpeedDegPerSec : 380.0f);
             Quaternion targetRot = Quaternion.LookRotation(desiredFacingXZ, Vector3.up);
             _selfTransform.rotation = Quaternion.RotateTowards(_selfTransform.rotation, targetRot, turnSpeed * dt);
         }

@@ -17,6 +17,7 @@ namespace AetherBlade.Movement
         private InputAction _moveAction;
         private InputAction _sprintAction;
         private InputAction _lookAction;
+        private InputAction _attackAction;
         private bool _actionsBound;
 
         public Vector2 MoveInput
@@ -62,6 +63,27 @@ namespace AetherBlade.Movement
             {
                 Keyboard kb = Keyboard.current;
                 return kb != null && kb.leftAltKey.wasPressedThisFrame;
+            }
+        }
+
+        public bool AttackPressedThisFrame
+        {
+            get
+            {
+                if (_attackAction != null && _attackAction.WasPressedThisFrame()) return true;
+                Mouse mouse = Mouse.current;
+                return mouse != null && mouse.leftButton.wasPressedThisFrame;
+            }
+        }
+
+        public bool LockOnPressedThisFrame
+        {
+            get
+            {
+                Mouse mouse = Mouse.current;
+                if (mouse != null && mouse.middleButton.wasPressedThisFrame) return true;
+                Keyboard kb = Keyboard.current;
+                return kb != null && kb.qKey.wasPressedThisFrame;
             }
         }
 
@@ -115,6 +137,7 @@ namespace AetherBlade.Movement
             _moveAction = _playerMap.FindAction("Move", false);
             _sprintAction = _playerMap.FindAction("Sprint", false);
             _lookAction = _playerMap.FindAction("Look", false);
+            _attackAction = _playerMap.FindAction("Attack", false);
             _actionsBound = true;
         }
 
@@ -125,6 +148,7 @@ namespace AetherBlade.Movement
             _moveAction = null;
             _sprintAction = null;
             _lookAction = null;
+            _attackAction = null;
             _actionsBound = false;
 
             if (_runtimeActions != null)

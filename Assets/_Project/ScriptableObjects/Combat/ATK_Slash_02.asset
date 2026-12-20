@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dcb17b5acf08e314d86b210739f15b71, type: 3}
+  m_Name: ATK_Slash_02
+  m_EditorClassIdentifier: AetherBlade.Runtime::AetherBlade.Combat.AttackMoveSO
+  MoveId: Slash_02
+  AnimatorStateName: Attack_Slash_02
+  ClipDuration: 1.47
+  PlaybackSpeed: 1.4
+  CrossfadeDuration: 0.07
+  IsFinisher: 0
+  ComboBufferStart: 0.2
+  ComboBranchTime: 0.52
+  MoveCancelTime: 0.68
+  HitboxStart: 0.26
+  HitboxEnd: 0.54
+  ForwardLungeDistance: 0.9
+  LungeStart: 0.18
+  LungeEnd: 0.46
+  Damage: 30
+  HitstopDuration: 0.045
+  CameraShakeIntensity: 0.14
+  CameraFovPunch: 0.8
+  SlashVfxPrefab: {fileID: 0}
+  VfxAnchor: 1
+  ParentVfxToAnchor: 0
+  VfxTriggerTime: 0.33
+  VfxLocalOffset: {x: 0, y: 0, z: 0}
+  VfxLocalEuler: {x: 0, y: 0, z: 22}
+  VfxLocalScale: {x: 1, y: 1, z: 1}
+  VfxLifetime: 1.4
+  UseBladeTrail: 1
+  TrailStart: 0.24
+  TrailEnd: 0.58
+  HitImpactVfxPrefab: {fileID: 0}
+  HitImpactLifetime: 1
