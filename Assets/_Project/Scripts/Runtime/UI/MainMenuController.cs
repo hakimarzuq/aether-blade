@@ -150,8 +150,8 @@ namespace AetherBlade.UI
         private void OnQuitOrFullscreenClicked()
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            Screen.fullScreen = !Screen.fullScreen;
-            ConfigurePlatformQuitButton();
+            Font uiFont = m_QuitOrFullscreenLabel != null ? m_QuitOrFullscreenLabel.font : null;
+            WebGlExitOverlay.Show(uiFont);
 #elif UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -162,11 +162,7 @@ namespace AetherBlade.UI
         private void ConfigurePlatformQuitButton()
         {
             if (m_QuitOrFullscreenLabel == null) return;
-#if UNITY_WEBGL && !UNITY_EDITOR
-            m_QuitOrFullscreenLabel.text = Screen.fullScreen ? "EXIT FULLSCREEN" : "FULLSCREEN";
-#else
             m_QuitOrFullscreenLabel.text = "QUIT GAME";
-#endif
         }
 
         private void SetOptionsVisible(bool visible)

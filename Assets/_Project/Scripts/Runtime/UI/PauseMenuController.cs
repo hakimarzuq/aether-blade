@@ -66,11 +66,6 @@ namespace AetherBlade.UI
 
             if (m_PauseRoot != null) m_PauseRoot.SetActive(false);
             if (m_OptionsPanel != null) m_OptionsPanel.SetActive(false);
-
-#if UNITY_WEBGL && !UNITY_EDITOR
-            // Browsers cannot close tabs via Application.Quit(); players return cleanly to Main Menu instead.
-            if (m_QuitGameButton != null) m_QuitGameButton.gameObject.SetActive(false);
-#endif
         }
 
         private void OnEnable()
@@ -230,10 +225,15 @@ namespace AetherBlade.UI
 
         private void QuitGame()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (m_PauseRoot != null) m_PauseRoot.SetActive(false);
+            Font uiFont = m_MasterVolumeValueText != null ? m_MasterVolumeValueText.font : null;
+            WebGlExitOverlay.Show(uiFont, ReturnToMainMenu);
+#elif UNITY_EDITOR
             Time.timeScale = 1.0f;
-#if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
-#elif !UNITY_WEBGL
+#else
+            Time.timeScale = 1.0f;
             Application.Quit();
 #endif
         }

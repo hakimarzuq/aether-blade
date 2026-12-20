@@ -54,6 +54,21 @@ namespace AetherBlade.Editor
                 return;
             }
 
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
+            {
+                Debug.Log("[AetherBlade WebGL] Switching active build target to WebGL before building (required for URP WebGL Forward shader variants)...");
+                if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL))
+                {
+                    Debug.LogError("[AetherBlade WebGL] Failed to switch active build target to WebGL.");
+                    return;
+                }
+            }
+
+            // Clean previous hashed WebGL artifacts so old .unityweb files do not bloat the itch.io ZIP
+            if (Directory.Exists(WebGlOutputDir))
+            {
+                Directory.Delete(WebGlOutputDir, true);
+            }
             Directory.CreateDirectory(WebGlOutputDir);
             string[] scenes = new string[EditorBuildSettings.scenes.Length];
             for (int i = 0; i < EditorBuildSettings.scenes.Length; i++)
@@ -72,7 +87,12 @@ namespace AetherBlade.Editor
             BuildReport report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result == BuildResult.Succeeded)
             {
-                Debug.Log($"[AetherBlade WebGL] Build SUCCEEDED -> {Path.GetFullPath(WebGlOutputDir)} ({report.summary.totalSize / (1024f * 1024f):0.0} MB)");
+                long totalBytes = 0;
+                foreach (string file in Directory.GetFiles(WebGlOutputDir, "*", SearchOption.AllDirectories))
+                {
+                    totalBytes += new FileInfo(file).Length;
+                }
+                Debug.Log($"[AetherBlade WebGL] Build SUCCEEDED -> {Path.GetFullPath(WebGlOutputDir)} ({totalBytes / (1024f * 1024f):0.0} MB)");
                 EditorUtility.RevealInFinder(Path.Combine(WebGlOutputDir, "index.html"));
             }
             else

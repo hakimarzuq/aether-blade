@@ -117,10 +117,12 @@ namespace AetherBlade.Camera
 
         private void Start()
         {
+#if !UNITY_WEBGL
             if (m_AutoLockCursorOnStart && Application.isPlaying)
             {
                 SetCursorLock(true);
             }
+#endif
             if (m_LockOnReticle != null)
             {
                 m_LockOnReticle.gameObject.SetActive(false);
