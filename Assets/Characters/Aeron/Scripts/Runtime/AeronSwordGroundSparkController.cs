@@ -38,6 +38,8 @@ namespace AetherBlade.Aeron
 
         public bool IsScraping => m_IsScraping;
         public bool SparksEnabled => m_SparksEnabled;
+        public Transform WeaponSocket => m_WeaponSocket;
+        public Transform SwordTipSocket => m_SwordTipSocket;
 
         private void Awake()
         {

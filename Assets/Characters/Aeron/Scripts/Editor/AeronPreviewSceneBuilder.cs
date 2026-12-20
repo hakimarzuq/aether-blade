@@ -41,6 +41,7 @@ namespace AetherBlade.Aeron.Editor
         private const string WispsTexPath = "Assets/Characters/Aeron/VFX/Textures/Aeron_ShadowWisps_8x8.png";
 
         private const string HoverAnimFolder = "Assets/Characters/Aeron/Animations/Hover";
+        private const string CombatAnimFolder = "Assets/Characters/Aeron/Animations/Combat";
         private const string EWFlyAnimFolder = "Assets/Characters/Aeron/Animations/EWFly";
         private const string ControllerPath = "Assets/Characters/Aeron/Animations/Aeron_AnimPreview.controller";
 
@@ -66,6 +67,9 @@ namespace AetherBlade.Aeron.Editor
         private static readonly string[] s_NonLoopClips =
         {
             "Aeron_Fly_S4_5B01_SprintToBrake",
+            "Aeron_Slash_01",
+            "Aeron_Slash_02",
+            "Aeron_Slash_03_Finisher",
         };
 
         [InitializeOnLoadMethod]
@@ -258,6 +262,7 @@ namespace AetherBlade.Aeron.Editor
         {
             var results = new List<ClipEntryInternal>();
             CollectFolderAnimations(HoverAnimFolder, "Hover", aeronAvatar, results);
+            CollectFolderAnimations(CombatAnimFolder, "Combat", aeronAvatar, results);
             CollectFolderAnimations(EWFlyAnimFolder, "Flight", aeronAvatar, results);
             sb.AppendLine($"Imported Animations: {results.Count} clips (Generic Avatar locked 1:1 from Aeron.fbx)");
 
@@ -396,6 +401,7 @@ namespace AetherBlade.Aeron.Editor
 
         private static string ClassifyClipCategory(string clipName, string fallback)
         {
+            if (clipName.Contains("Slash_")) return "Combat 3-Hit";
             if (clipName.Contains("Hover_Idle")) return "Hover Idle";
             if (clipName.Contains("Hover_Walk")) return "Hover Glide";
             if (clipName.Contains("Hover_Run")) return "Hover Sprint";
