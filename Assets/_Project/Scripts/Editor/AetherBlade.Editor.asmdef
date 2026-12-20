@@ -1,0 +1,23 @@
+{
+  "name": "AetherBlade.Editor",
+  "rootNamespace": "AetherBlade.Editor",
+  "references": [
+    "AetherBlade.Runtime",
+    "AetherBlade.Aeron",
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
