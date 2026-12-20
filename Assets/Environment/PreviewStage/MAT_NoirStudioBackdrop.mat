@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: MAT_NoirStudioBackdrop
+  m_Shader: {fileID: 4800000, guid: a5875b76a42f2784eb7c25854985ef0f, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _MistHeight: 0.04
+    - _MistSpread: 0.34
+    - _MistStrength: 1
+    m_Colors:
+    - _EdgeColor: {r: 0.015, g: 0.017, b: 0.022, a: 1}
+    - _FloorColor: {r: 0.025, g: 0.027, b: 0.034, a: 1}
+    - _MistColor: {r: 0.21, g: 0.225, b: 0.255, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

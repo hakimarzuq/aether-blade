@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: MAT_Aeron_VoidBody
+  m_Shader: {fileID: 4800000, guid: 403eec74c66ff1f4d8ee021d27bf992c, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 2f2dd2ba49289864c9b79450f8232338, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 2ed0fb3136bdbc8418727b7bc4f3d117, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EyeMaskTex:
+        m_Texture: {fileID: 2800000, guid: 2efc2d8c0441f614b862274f2a4665fc, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 2800000, guid: de40686f800237147834c0ba2df3d535, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 2800000, guid: aa6a222be55634049b9653ae5c4b8d09, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlbedoBoost: 0.52
+    - _BumpScale: 0.85
+    - _EyeIntensity: 26
+    - _EyeMax: 0.7
+    - _EyeMin: 0.25
+    - _OcclusionStrength: 0.92
+    - _RimBackMask: 0.55
+    - _RimPower: 4.2
+    - _RimStrength: 1.65
+    - _SpecPower: 28
+    - _SpecStrength: 0.24
+    - _UsePBRMaps: 1
+    m_Colors:
+    - _BaseColor: {r: 0.002, g: 0.0022, b: 0.003, a: 1}
+    - _EyeColor: {r: 1, g: 1, b: 1, a: 1}
+    - _RimColor: {r: 0.38, g: 0.42, b: 0.5, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
