@@ -3,13 +3,14 @@ using AetherBlade.Camera;
 using AetherBlade.Combat;
 using AetherBlade.Movement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace AetherBlade.UI
 {
     /// <summary>
-    /// Minimal sandbox HUD displaying active locomotion mode, Elden Ring lock-on status,
-    /// 3-hit combo phase/hits, and controls on a throttled interval to avoid per-frame allocations.
+    /// Toggleable (F3) sandbox telemetry HUD displaying active locomotion mode, lock-on status,
+    /// 3-hit combo phase/hits, and controls on a throttled interval. Starts hidden by default for clean portfolio play.
     /// </summary>
     public sealed class MovementDebugHud : MonoBehaviour
     {
@@ -18,10 +19,13 @@ namespace AetherBlade.UI
         [SerializeField] private AeronFollowCamera m_FollowCamera;
         [SerializeField] private Animator m_Animator;
         [SerializeField] private AeronSwordGroundSparkController m_SparkController;
+        [SerializeField] private GameObject m_PanelRoot;
         [SerializeField] private Text m_StatusText;
+        [SerializeField] private bool m_StartHidden = true;
         [SerializeField] private float m_UpdateInterval = 0.06f;
 
         private float _timer;
+        private bool _visible;
 
         public void Configure(
             AeronMovementController controller,
@@ -29,7 +33,8 @@ namespace AetherBlade.UI
             AeronSwordGroundSparkController sparkController,
             Text statusText,
             AeronCombatController combatController = null,
-            AeronFollowCamera followCamera = null)
+            AeronFollowCamera followCamera = null,
+            GameObject panelRoot = null)
         {
             m_Controller = controller;
             m_Animator = animator;
@@ -37,11 +42,33 @@ namespace AetherBlade.UI
             m_StatusText = statusText;
             m_CombatController = combatController;
             m_FollowCamera = followCamera;
+            if (panelRoot != null) m_PanelRoot = panelRoot;
+        }
+
+        private void Awake()
+        {
+            if (m_PanelRoot == null && m_StatusText != null && m_StatusText.transform.parent != null)
+            {
+                m_PanelRoot = m_StatusText.transform.parent.gameObject;
+            }
+
+            _visible = !m_StartHidden;
+            if (m_PanelRoot != null)
+            {
+                m_PanelRoot.SetActive(_visible);
+            }
         }
 
         private void Update()
         {
-            if (m_StatusText == null || m_Controller == null) return;
+            Keyboard kb = Keyboard.current;
+            if (kb != null && kb.f3Key.wasPressedThisFrame)
+            {
+                _visible = !_visible;
+                if (m_PanelRoot != null) m_PanelRoot.SetActive(_visible);
+            }
+
+            if (!_visible || m_StatusText == null || m_Controller == null) return;
 
             _timer += Time.unscaledDeltaTime;
             if (_timer < m_UpdateInterval) return;
@@ -70,7 +97,7 @@ namespace AetherBlade.UI
             m_StatusText.text =
                 $"AERON COMBAT & HOVER SANDBOX  |  Cam: {lockLabel}\n" +
                 $"Speed: {m_Controller.CurrentSpeed:0.00} m/s (T{m_Controller.CurrentSpeedTier:0.0})  |  Anim: {stateLabel}  |  Combat: {combatLabel}{hitLabel}{sparkLabel}\n" +
-                "WASD: Hover  |  Shift: Sprint  |  LMB: 3-Hit Combo (Auto-Lock)  |  MMB / Q: Toggle Lock  |  Mouse: Look  |  Esc/Tab: Cursor";
+                "WASD: Hover  |  Shift: Sprint  |  LMB: 3-Hit Combo  |  MMB / Q: Lock-On  |  ESC / P: Pause  |  F3: Toggle Debug HUD";
         }
 
         private string ResolveStateName()

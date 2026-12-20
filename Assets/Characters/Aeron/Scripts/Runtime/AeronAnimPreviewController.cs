@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace AetherBlade.Aeron
@@ -105,6 +106,18 @@ namespace AetherBlade.Aeron
             {
                 ToggleGroundSkim();
             }
+            else if (kb.escapeKey.wasPressedThisFrame)
+            {
+                ReturnToMainMenu();
+            }
+        }
+
+        public void ReturnToMainMenu()
+        {
+            Time.timeScale = 1.0f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            SceneManager.LoadScene("Aeron_MainMenu", LoadSceneMode.Single);
         }
 
         private void UpdateOneShotReplay()

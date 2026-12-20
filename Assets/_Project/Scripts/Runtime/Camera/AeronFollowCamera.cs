@@ -78,6 +78,7 @@ namespace AetherBlade.Camera
         private Vector3 _smoothedFocus;
         private Vector3 _focusVelocity;
         private bool _cursorLocked;
+        private bool _isPaused;
         private float _manualOrbitCooldown;
         private float _lockCursorGraceTimer;
 
@@ -90,7 +91,7 @@ namespace AetherBlade.Camera
         private Vector3 _hitKickVel;
 
         public bool IsCursorLocked => _cursorLocked;
-        public bool IsCombatInputAllowed => _cursorLocked && _lockCursorGraceTimer <= 0.0f;
+        public bool IsCombatInputAllowed => !_isPaused && _cursorLocked && _lockCursorGraceTimer <= 0.0f;
         public IDamageable LockedTarget => _lockedTarget;
         public bool IsLockedOn => _lockedTarget != null && _lockedTarget.CanTakeDamage && _lockedTarget.LockOnPoint != null;
         public Vector3 LockedTargetPosition => IsLockedOn ? _lockedTarget.LockOnPoint.position : Vector3.zero;
@@ -137,7 +138,7 @@ namespace AetherBlade.Camera
 
         private void LateUpdate()
         {
-            if (m_Target == null) return;
+            if (m_Target == null || _isPaused) return;
             if (_eventSystem == null) _eventSystem = EventSystem.current;
 
             float dt = Time.deltaTime;
@@ -243,6 +244,20 @@ namespace AetherBlade.Camera
             _fovPunch = Mathf.Clamp(_fovPunch + deltaFov, -4.0f, 8.0f);
         }
 
+        public void SetPaused(bool paused)
+        {
+            _isPaused = paused;
+            if (paused)
+            {
+                SetCursorLock(false);
+            }
+            else if (m_AutoLockCursorOnStart && Application.isPlaying)
+            {
+                SetCursorLock(true);
+                _lockCursorGraceTimer = 0.14f;
+            }
+        }
+
         public void TriggerHitKick(Vector3 worldImpulse)
         {
             _hitKickOffset = Vector3.ClampMagnitude(_hitKickOffset + worldImpulse, 0.35f);
@@ -269,10 +284,6 @@ namespace AetherBlade.Camera
                 if (kb.tabKey.wasPressedThisFrame)
                 {
                     SetCursorLock(!_cursorLocked);
-                }
-                if (_cursorLocked && kb.escapeKey.wasPressedThisFrame)
-                {
-                    SetCursorLock(false);
                 }
             }
 

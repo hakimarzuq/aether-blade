@@ -6,11 +6,11 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Aeron_MainMenu.unity
+    guid: c2a1b7938be454943a22e91036ee5184
+  - enabled: 1
     path: Assets/Scenes/Aeron_MovementSandbox.unity
     guid: 732c3a6cb8347b54392e9bb040a82c0e
-  - enabled: 1
-    path: Assets/Scenes/Aeron_AnimPreview.unity
-    guid: 5070b4eaba2ec6849bf1d15a75af13f0
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

@@ -57,6 +57,7 @@ namespace AetherBlade.Combat
         private IDamageable _activeCombatTarget;
         private bool _prevHitboxActive;
         private bool _prevTrailActive;
+        private bool _isPaused;
         private float _activePlaybackSpeed = 1.0f;
         private Vector3 _prevSwordTipPos;
         private bool _hasPrevSwordTip;
@@ -150,9 +151,18 @@ namespace AetherBlade.Combat
             _hitstop.ForceRestore();
         }
 
+        public void SetPaused(bool paused)
+        {
+            _isPaused = paused;
+            if (paused)
+            {
+                _hitstop.ForceRestore();
+            }
+        }
+
         private void Update()
         {
-            if (m_LightComboChain == null || m_LightComboChain.Length == 0) return;
+            if (_isPaused || m_LightComboChain == null || m_LightComboChain.Length == 0) return;
 
             bool allowCombatInput = m_FollowCamera == null || m_FollowCamera.IsCombatInputAllowed;
             bool attackPressed = allowCombatInput && m_InputReader != null && m_InputReader.AttackPressedThisFrame;

@@ -92,6 +92,9 @@ namespace AetherBlade.Editor
             AeronFollowCamera followCam = camGo.GetComponent<AeronFollowCamera>();
             RectTransform lockOnReticle = BuildSandboxHud(moveCtrl, combatCtrl, followCam, playerAnim, sparkCtrl);
 
+            // Hollow Knight-style Pause Menu overlay + SceneTransitionFader (WebGL PointerLock safe)
+            AeronHollowUiBuilder.BuildPauseMenuInSandbox(followCam, combatCtrl, sb);
+
             WireCameraAndPlayerReferences(followCam, playerInst, moveCtrl, combatCtrl, inputReader, lockOnReticle, camGo.transform);
             AppendMovementAudit(playerInst, playerAnim, sb);
 
@@ -456,14 +459,16 @@ namespace AetherBlade.Editor
             reticleGo.SetActive(false);
 
             MovementDebugHud hud = canvasGo.AddComponent<MovementDebugHud>();
-            hud.Configure(moveCtrl, anim, sparkCtrl, txt, combatCtrl, followCam);
+            hud.Configure(moveCtrl, anim, sparkCtrl, txt, combatCtrl, followCam, panelGo);
             var soHud = new SerializedObject(hud);
             soHud.FindProperty("m_Controller").objectReferenceValue = moveCtrl;
             soHud.FindProperty("m_CombatController").objectReferenceValue = combatCtrl;
             soHud.FindProperty("m_FollowCamera").objectReferenceValue = followCam;
             soHud.FindProperty("m_Animator").objectReferenceValue = anim;
             soHud.FindProperty("m_SparkController").objectReferenceValue = sparkCtrl;
+            soHud.FindProperty("m_PanelRoot").objectReferenceValue = panelGo;
             soHud.FindProperty("m_StatusText").objectReferenceValue = txt;
+            soHud.FindProperty("m_StartHidden").boolValue = true;
             soHud.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(hud);
 

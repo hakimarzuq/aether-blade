@@ -195,6 +195,10 @@ namespace AetherBlade.Aeron.Editor
             CreateButton("Btn_LoopToggle", panelGo.transform, font, "Auto-Replay: ON", new Vector2(12, -180), new Vector2(156, 26), out Text loopLbl, btn => UnityEventTools.AddPersistentListener(btn.onClick, previewCtrl.ToggleAutoReplay));
             CreateButton("Btn_GroundSkim", panelGo.transform, font, "Ground Skim: OFF [G]", new Vector2(174, -180), new Vector2(158, 26), out Text skimLbl, btn => UnityEventTools.AddPersistentListener(btn.onClick, previewCtrl.ToggleGroundSkim));
 
+            // Top-Right Return to Main Menu Button (for seamless WebGL & portfolio navigation)
+            var backPanelGo = CreatePanel("MainMenuReturnPanel", canvasGo.transform, new Vector2(1.0f, 1.0f), new Vector2(1.0f, 1.0f), new Vector2(-216.0f, -58.0f), new Vector2(-16.0f, -16.0f), new Color(0.05f, 0.06f, 0.09f, 0.86f));
+            CreateButton("Btn_ReturnMainMenu", backPanelGo.transform, font, "< Main Menu [ESC]", new Vector2(6, -6), new Vector2(188, 30), out _, btn => UnityEventTools.AddPersistentListener(btn.onClick, previewCtrl.ReturnToMainMenu));
+
             // ScrollRect for Clip List
             GameObject scrollGo = CreatePanel("ClipScrollView", panelGo.transform, new Vector2(0.0f, 0.0f), new Vector2(1.0f, 1.0f), new Vector2(12.0f, 44.0f), new Vector2(-12.0f, -214.0f), new Color(0.04f, 0.05f, 0.07f, 0.72f));
             ScrollRect sr = scrollGo.AddComponent<ScrollRect>();
