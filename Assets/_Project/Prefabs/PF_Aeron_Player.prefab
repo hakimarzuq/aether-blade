@@ -180,6 +180,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: AetherBlade.Runtime::AetherBlade.Combat.AeronCombatAudioController
   m_CombatController: {fileID: 2596921916689424667}
+  m_SparkController: {fileID: 0}
+  m_SwordDragLoop: {fileID: 8300000, guid: ce9168eae2c14a159016d9d436c35d31, type: 3}
+  m_SwordDragMaxVolume: 0.42
+  m_SwordDragMinPitch: 0.86
+  m_SwordDragMaxPitch: 1.22
   m_MasterCombatVolume: 1
   m_PitchJitter: 0.04
 --- !u!1 &6440818062414395433

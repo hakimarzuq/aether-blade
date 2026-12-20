@@ -34,9 +34,11 @@ namespace AetherBlade.Aeron
         private Vector3 m_PrevTipPos;
         private bool m_HasPrevTip;
         private bool m_IsScraping;
+        private float m_ScrapeIntensity;
         private readonly RaycastHit[] _groundHits = new RaycastHit[6];
 
         public bool IsScraping => m_IsScraping;
+        public float ScrapeIntensity => m_ScrapeIntensity;
         public bool SparksEnabled => m_SparksEnabled;
         public Transform WeaponSocket => m_WeaponSocket;
         public Transform SwordTipSocket => m_SwordTipSocket;
@@ -156,6 +158,7 @@ namespace AetherBlade.Aeron
                 m_IsScraping = true;
                 float proximity = 1.0f - Mathf.Clamp01(distToGround / Mathf.Max(0.01f, m_ScrapeDistanceThreshold));
                 float speedFactor = Mathf.Clamp01(speed / 5.5f);
+                m_ScrapeIntensity = Mathf.Clamp01(Mathf.Max(0.35f, proximity) * Mathf.Max(0.40f, speedFactor));
                 float rate = m_MaxSparkEmissionRate * Mathf.Max(0.35f, proximity) * Mathf.Max(0.45f, speedFactor);
 
                 Vector3 contactPos = new Vector3(tipPos.x, groundY + 0.014f, tipPos.z);
@@ -209,6 +212,7 @@ namespace AetherBlade.Aeron
         private void StopSparks()
         {
             m_IsScraping = false;
+            m_ScrapeIntensity = 0.0f;
             if (m_SparkParticles != null)
             {
                 ParticleSystem.EmissionModule emission = m_SparkParticles.emission;

@@ -61,8 +61,9 @@ flowchart TD
 | `Left Shift` | High-speed aerial sprint (triggers `SprintToBrake` on sudden stop) |
 | `Mouse Move` | Free-look third-person camera orbit (stays free-look during auto-lock attacks) |
 | `Left Mouse Button` | 3-Hit Light Combo (`Slash_01` -> `Slash_02` -> `Slash_03_Finisher`) with input buffering |
-| `Middle Mouse / Q / Tab` | Toggle hard camera Lock-On to nearest target |
-| `ESC` | Release / re-lock cursor |
+| `Middle Mouse / Q` | Toggle hard camera Lock-On to nearest target |
+| `ESC / P` | Open / close Hollow Knight-style Pause Menu (WebGL Pointer-Lock safe) |
+| `F3` | Toggle developer telemetry HUD |
 
 ---
 
@@ -71,6 +72,7 @@ flowchart TD
 `AeronCombatAudioController` is a zero-`Update`, purely event-driven stereo audio module decoupled from combat gameplay via C# events (`OnSlashVfxTriggered` & `OnHitConfirmed`):
 
 - **Layered Swing + Blaze SFX** — Real katana slices (`slice 1.mp3`, `slice 2.mp3`, pitch-shifted to `0.80x` on Finisher) layered simultaneously with 3 trimmed fiery whoosh bursts (`SFX_Blaze_01/02/03_Finisher.wav`) for crimson energy weight.
+- **Dynamic Sword Ground-Scrape Loop** — Seamless infinite metallic blade-scrape loop (`SFX_Aeron_SwordDrag_Loop.wav`, processed from ZapSplat steel-scrape foley) whose volume and pitch dynamically track `AeronSwordGroundSparkController.ScrapeIntensity` whenever sparks fly along the courtyard floor.
 - **Hitstop-Resilient Impact SFX** — Layered hit impacts (`SFX_Aeron_Hit_Light/Heavy/Finisher.wav`) combining *Swing, Fire, Hit, Boom, Growl, and Embers* so heavy bass-drops ring cleanly through global `Time.timeScale = 0.035` hitstop freeze frames.
 - **Zero-Latency Playback** — Automated `AudioImporter` pipeline enforces `DecompressOnLoad`, `PCM`, and `PreloadAudioData = true` across `.wav` and `.mp3` combat assets.
 - **2-Layer Living Courtyard Ambience** — `EnvironmentAmbienceController` layers a 14-second seamless stereo courtyard wind bed (`AMB_Courtyard_Wind_Loop.wav`, `Vorbis / CompressedInMemory`) with non-repeating randomized stereo wind gusts & distant monolith aeolian resonance on unscaled real time.
@@ -104,8 +106,9 @@ Assets/
 ├── Characters/Aeron/               # Aeron rig, PBR textures, Hover & Combat FBXs, AnimPreview studio
 ├── Weapons/AeronSword/             # Aeron's Void-Steel katana mesh & PBR texture maps
 └── Scenes/
-    ├── Aeron_MovementSandbox.unity # Primary playable combat & locomotion sandbox (Build Index 0)
-    └── Aeron_AnimPreview.unity     # Noir studio animation & lookdev turntable (Build Index 1)
+    ├── Aeron_MainMenu.unity        # Live 3D Noir Abyss Main Menu & Options (Build Index 0)
+    ├── Aeron_MovementSandbox.unity # Playable combat & locomotion sandbox + Pause Menu (Build Index 1)
+    └── Aeron_AnimPreview.unity     # Standalone Noir studio lookdev scene (portfolio showcase, excluded from WebGL build)
 ```
 
 ---
@@ -115,10 +118,10 @@ Assets/
 ### Requirements
 - **Unity `6000.6.4f1`** (Unity 6, Universal Render Pipeline)
 
-### Running the Sandbox
-1. Open the project in Unity `6000.6.4f1`.
-2. Open `Assets/Scenes/Aeron_MovementSandbox.unity` (registered as **Scene Index 0** in Build Settings) and press **Play**.
-3. Optional: Rebuild all generated assets/prefabs cleanly via menu **`Tools -> AetherBlade -> Build Aeron Movement Sandbox`**.
+### Running & Building for WebGL (itch.io / GitHub Pages)
+1. Open the project in Unity `6000.6.4f1` (ensure **WebGL Build Support** is installed via Unity Hub → Installs → Add Modules).
+2. Open `Assets/Scenes/Aeron_MainMenu.unity` (**Scene Index 0**) and press **Play** to experience the full flow (`Main Menu` ↔ `Combat Sandbox` + Pause Menu).
+3. Use **`Tools -> AetherBlade -> Configure WebGL Settings`** and **`Tools -> AetherBlade -> Build WebGL (Portfolio Release)`** to build directly to `Builds/WebGL` (`Gzip` + `DecompressionFallback=true`, Wasm, Minimal template) ready for itch.io or GitHub Pages.
 
 ### Running EditMode Unit Tests
 - Open **Window -> General -> Test Runner -> EditMode** and click **Run All**:
@@ -132,4 +135,11 @@ Assets/
 
 - **Engine**: Unity 6 (`6000.6.4f1`), Universal Render Pipeline (URP), Unity Input System, NUnit Test Framework
 - **3D & Lookdev**: Blender (Rigging, Retargeting, PBR Lookdev, Static Mesh VFX Authoring)
-- **Shaders & Audio**: Custom URP HLSL (`AeronSlashArc`, `AeronStylizedSmoke`), Procedural DSP Multi-Layer SFX Synthesis
+- **Shaders & Audio**: Custom URP HLSL (`AeronSlashArc`, `AeronStylizedSmoke`), Procedural DSP Multi-Layer SFX & Ambience Synthesis
+
+---
+
+## Credits & Attribution
+
+- **Audio**: Sword metallic ground-scrape sound effect obtained from [ZapSplat](https://www.zapsplat.com) (`zapsplat_warfare_sword_short_length_scrape_against_metal_long_002_101751`, edited into a seamless infinite loop).
+- **Typography**: `Cinzel` serif font family licensed under the [SIL Open Font License 1.1](Assets/_Project/UI/Fonts/OFL.txt).

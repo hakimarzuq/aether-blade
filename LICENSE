@@ -22,7 +22,12 @@ SOFTWARE.
 
 ---
 
-Creative Assets Notice:
+Creative Assets & Third-Party Attribution Notice:
 This project is a non-commercial game development portfolio showcase.
 3D character/weapon models, animation retargets, textures, and audio foley
 assets are included strictly for portfolio demonstration and educational review.
+
+- Sound effects obtained from https://www.zapsplat.com (Standard License:
+  `zapsplat_warfare_sword_short_length_scrape_against_metal_long_002_101751`).
+- Cinzel font family licensed under the SIL Open Font License 1.1
+  (see `Assets/_Project/UI/Fonts/OFL.txt`).

@@ -153,10 +153,11 @@ namespace AetherBlade.Editor
                 CapsuleSkinWidth,
                 windBedLoop,
                 ambientOneShots,
-                openSceneInEditor,
+                openSceneInEditor: false,
                 sb);
 
-            EnsureSceneInBuildSettings(SandboxScenePath);
+            AeronMainMenuBuilder.BuildMainMenuScene(openSceneInEditor, sb);
+            AeronWebGlBuildTools.ConfigureWebGlSettings();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -656,7 +657,7 @@ namespace AetherBlade.Editor
             soVfx.FindProperty("m_DynamicBladeTrail").objectReferenceValue = bladeTrail;
             soVfx.ApplyModifiedPropertiesWithoutUndo();
 
-            WireCombatAudioController(root, combatCtrl, sb);
+            WireCombatAudioController(root, combatCtrl, sparkCtrl, sb);
 
             float ccRadius = cc.radius;
             float ccHeight = cc.height;
@@ -672,14 +673,18 @@ namespace AetherBlade.Editor
         private static void WireCombatAudioController(
             GameObject root,
             AeronCombatController combatCtrl,
+            AeronSwordGroundSparkController sparkCtrl,
             StringBuilder sb)
         {
             AeronCombatAudioController audioCtrl = root.AddComponent<AeronCombatAudioController>();
+            AudioClip swordDragLoop = LoadAudioClip($"{AudioSfxDir}/SFX_Aeron_SwordDrag_Loop.wav");
             var soAudio = new SerializedObject(audioCtrl);
             soAudio.FindProperty("m_CombatController").objectReferenceValue = combatCtrl;
+            soAudio.FindProperty("m_SparkController").objectReferenceValue = sparkCtrl;
+            soAudio.FindProperty("m_SwordDragLoop").objectReferenceValue = swordDragLoop;
             soAudio.ApplyModifiedPropertiesWithoutUndo();
 
-            sb.AppendLine("Combat Audio Controller: Wired (Event-Driven Combat SFX Only)");
+            sb.AppendLine($"Combat Audio Controller: Wired (Event-Driven Combat SFX + SwordDragLoop={swordDragLoop != null})");
         }
 
         private static AudioClip LoadAudioClip(string assetPath)
