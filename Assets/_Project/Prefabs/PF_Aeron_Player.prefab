@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 2596921916689424667}
   - component: {fileID: 2606856806528011557}
   - component: {fileID: 8128658918858507535}
+  - component: {fileID: 5866807257290551506}
   m_Layer: 0
   m_Name: PF_Aeron_Player
   m_TagString: Untagged
@@ -166,6 +167,21 @@ MonoBehaviour:
   m_SampleLifetime: 0.22
   m_TipOutwardExtend: 0.65
   m_BaseInwardInset: 0.08
+--- !u!114 &5866807257290551506
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1979460707139966676}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c663035ab2d91e74999989d924b5fe94, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AetherBlade.Runtime::AetherBlade.Combat.AeronCombatAudioController
+  m_CombatController: {fileID: 2596921916689424667}
+  m_MasterCombatVolume: 1
+  m_PitchJitter: 0.04
 --- !u!1 &6440818062414395433
 GameObject:
   m_ObjectHideFlags: 0

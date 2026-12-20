@@ -48,3 +48,11 @@ MonoBehaviour:
   TrailEnd: 0.62
   HitImpactVfxPrefab: {fileID: 6412129450271050849, guid: ccef5fa33728b474c9fd3a27fe2f06c6, type: 3}
   HitImpactLifetime: 0.8
+  SwingSfx: {fileID: 8300000, guid: b1fab5d6878705340abe7f2a4bf02aae, type: 3}
+  SwingSfxVolume: 0.94
+  SwingSfxPitch: 1
+  FireLayerSfx: {fileID: 8300000, guid: 752e347354be4ef4292d7c02f8e58055, type: 3}
+  FireLayerVolume: 0.85
+  FireLayerPitch: 1.04
+  ImpactSfx: {fileID: 8300000, guid: 42373c9dda97a354a86661534dcba4b5, type: 3}
+  ImpactSfxVolume: 0.95

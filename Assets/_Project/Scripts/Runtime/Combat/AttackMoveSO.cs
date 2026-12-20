@@ -113,6 +113,16 @@ namespace AetherBlade.Combat
         public GameObject HitImpactVfxPrefab;
         [Min(0.1f)] public float HitImpactLifetime = 1.0f;
 
+        [Header("Combat Audio (Layered Swing + Fire Blaze + Hit Impact SFX)")]
+        public AudioClip SwingSfx;
+        [Range(0.0f, 1.5f)] public float SwingSfxVolume = 0.95f;
+        [Range(0.5f, 1.5f)] public float SwingSfxPitch = 1.0f;
+        public AudioClip FireLayerSfx;
+        [Range(0.0f, 1.5f)] public float FireLayerVolume = 0.90f;
+        [Range(0.5f, 1.5f)] public float FireLayerPitch = 1.0f;
+        public AudioClip ImpactSfx;
+        [Range(0.0f, 1.5f)] public float ImpactSfxVolume = 1.0f;
+
         public float EffectiveDuration => ClipDuration / Mathf.Max(0.1f, PlaybackSpeed);
 
         public CombatMoveSpec ToMoveSpec()
