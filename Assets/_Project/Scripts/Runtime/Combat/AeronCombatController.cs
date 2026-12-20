@@ -55,7 +55,11 @@ namespace AetherBlade.Combat
         private bool _prevHitboxActive;
         private bool _prevTrailActive;
         private float _hitstopTimer;
+        private bool _globalHitstopActive;
         private float _activePlaybackSpeed = 1.0f;
+        private Vector3 _prevSwordTipPos;
+        private bool _hasPrevSwordTip;
+        private Vector3 _liveSlashTangent = Vector3.right;
 
         private static readonly int s_IdleHoverHash = Animator.StringToHash("Idle_Hover");
         private static readonly int s_LocomotionFlightHash = Animator.StringToHash("Locomotion_Flight");
@@ -120,8 +124,14 @@ namespace AetherBlade.Combat
 
         private void OnDisable()
         {
+            RestoreGlobalTimeScale();
             if (m_Animator != null) m_Animator.speed = 1.0f;
             EmitWindowChanges(false, false);
+        }
+
+        private void OnDestroy()
+        {
+            RestoreGlobalTimeScale();
         }
 
         private void Update()
@@ -134,24 +144,34 @@ namespace AetherBlade.Combat
             bool hasMove = moveInput.sqrMagnitude > 0.04f;
             bool sprintHeld = m_InputReader != null && m_InputReader.SprintHeld;
 
-            // Handle micro-hitstop freeze (still allow input buffering during hitstop!)
+            // True AAA Global Micro-Hitstop: freezes world, blade, slash VFX & sparks in real-time (unscaledDeltaTime),
+            // while still reading buffered LMB inputs seamlessly!
             float dt = Time.deltaTime;
+            float phaseMult = ResolvePhaseSpeedMultiplier(CurrentMove, _lastOutput.Phase);
             if (_hitstopTimer > 0.0f)
             {
-                _hitstopTimer -= dt;
+                _hitstopTimer -= Time.unscaledDeltaTime;
                 if (_hitstopTimer <= 0.0f)
                 {
                     _hitstopTimer = 0.0f;
+                    RestoreGlobalTimeScale();
                     if (m_Animator != null && _lastOutput.IsAttacking)
                     {
-                        m_Animator.speed = _activePlaybackSpeed;
+                        m_Animator.speed = _activePlaybackSpeed * phaseMult;
                     }
                 }
                 else
                 {
-                    dt *= 0.06f;
+                    dt = 0.0f;
                 }
             }
+            else if (_lastOutput.IsAttacking && m_Animator != null)
+            {
+                m_Animator.speed = _activePlaybackSpeed * phaseMult;
+                dt *= phaseMult;
+            }
+
+            UpdateSwordTipTangent();
 
             var stepInput = new CombatStepInput
             {
@@ -222,6 +242,7 @@ namespace AetherBlade.Combat
         private void HandleAttackEnded(bool hasMoveInput)
         {
             _hitstopTimer = 0.0f;
+            RestoreGlobalTimeScale();
             _activePlaybackSpeed = 1.0f;
             _clampedCombatVelocity = Vector3.zero;
             _activeCombatTarget = null;
@@ -300,7 +321,9 @@ namespace AetherBlade.Combat
                     _attackFacingXZ,
                     move.HitstopDuration,
                     move.MoveId,
-                    move.IsFinisher);
+                    move.IsFinisher,
+                    _liveSlashTangent,
+                    move.KnockbackDistance);
 
                 target.ApplyDamage(in info);
                 TotalHitsLanded++;
@@ -314,14 +337,70 @@ namespace AetherBlade.Combat
             {
                 if (move.HitstopDuration > 0.005f)
                 {
-                    _hitstopTimer = move.HitstopDuration;
-                    if (m_Animator != null) m_Animator.speed = 0.05f;
+                    TriggerGlobalHitstop(move.HitstopDuration);
                 }
-                if (m_FollowCamera != null && move.CameraShakeIntensity > 0.001f)
+                if (m_FollowCamera != null)
                 {
-                    m_FollowCamera.TriggerHitShake(move.CameraShakeIntensity, move.IsFinisher ? 0.22f : 0.13f);
+                    if (move.CameraShakeIntensity > 0.001f)
+                    {
+                        m_FollowCamera.TriggerHitShake(move.CameraShakeIntensity, move.IsFinisher ? 0.24f : 0.14f);
+                    }
+                    if (move.CameraHitKick > 0.001f)
+                    {
+                        m_FollowCamera.TriggerHitKick(-_attackFacingXZ * move.CameraHitKick + Vector3.down * (move.CameraHitKick * 0.25f));
+                    }
+                    m_FollowCamera.TriggerFovPunch(move.IsFinisher ? 3.4f : 1.4f);
                 }
             }
+        }
+
+        private void TriggerGlobalHitstop(float realDurationSeconds)
+        {
+            _hitstopTimer = Mathf.Max(_hitstopTimer, realDurationSeconds);
+            _globalHitstopActive = true;
+            Time.timeScale = 0.035f;
+        }
+
+        private void RestoreGlobalTimeScale()
+        {
+            if (_globalHitstopActive)
+            {
+                _globalHitstopActive = false;
+                Time.timeScale = 1.0f;
+            }
+        }
+
+        private static float ResolvePhaseSpeedMultiplier(AttackMoveSO move, CombatPhase phase)
+        {
+            if (move == null) return 1.0f;
+            switch (phase)
+            {
+                case CombatPhase.Windup: return Mathf.Max(0.4f, move.WindupSpeedMult);
+                case CombatPhase.Active: return Mathf.Max(0.5f, move.ActiveSpeedMult);
+                case CombatPhase.ComboWindow:
+                case CombatPhase.Recovery: return Mathf.Max(0.5f, move.RecoverySpeedMult);
+                default: return 1.0f;
+            }
+        }
+
+        private void UpdateSwordTipTangent()
+        {
+            if (m_SwordTipSocket == null)
+            {
+                _liveSlashTangent = Vector3.Cross(Vector3.up, _attackFacingXZ).normalized;
+                return;
+            }
+            Vector3 curTip = m_SwordTipSocket.position;
+            if (_hasPrevSwordTip)
+            {
+                Vector3 delta = curTip - _prevSwordTipPos;
+                if (delta.sqrMagnitude > 1e-5f)
+                {
+                    _liveSlashTangent = delta.normalized;
+                }
+            }
+            _prevSwordTipPos = curTip;
+            _hasPrevSwordTip = true;
         }
 
         private Vector3 ResolveAttackFacing(Vector2 moveInput)

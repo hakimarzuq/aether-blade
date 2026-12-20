@@ -15,7 +15,10 @@ MonoBehaviour:
   MoveId: Slash_02
   AnimatorStateName: Attack_Slash_02
   ClipDuration: 1.47
-  PlaybackSpeed: 1.4
+  PlaybackSpeed: 1.38
+  WindupSpeedMult: 0.86
+  ActiveSpeedMult: 1.65
+  RecoverySpeedMult: 1.12
   CrossfadeDuration: 0.07
   IsFinisher: 0
   ComboBufferStart: 0.2
@@ -27,19 +30,21 @@ MonoBehaviour:
   LungeStart: 0.18
   LungeEnd: 0.46
   Damage: 30
-  HitstopDuration: 0.045
-  CameraShakeIntensity: 0.14
+  KnockbackDistance: 0.26
+  HitstopDuration: 0.092
+  CameraShakeIntensity: 0.22
+  CameraHitKick: 0.14
   CameraFovPunch: 0.8
-  SlashVfxPrefab: {fileID: 0}
-  VfxAnchor: 1
-  ParentVfxToAnchor: 0
-  VfxTriggerTime: 0.33
+  SlashVfxPrefab: {fileID: 8354737570637734849, guid: 0ae6159639b9b5447b5c5319576373f8, type: 3}
+  VfxAnchor: 0
+  ParentVfxToAnchor: 1
+  VfxTriggerTime: 0.22
   VfxLocalOffset: {x: 0, y: 0, z: 0}
-  VfxLocalEuler: {x: 0, y: 0, z: 22}
+  VfxLocalEuler: {x: 0, y: 0, z: 0}
   VfxLocalScale: {x: 1, y: 1, z: 1}
-  VfxLifetime: 1.4
+  VfxLifetime: 0.95
   UseBladeTrail: 1
-  TrailStart: 0.24
+  TrailStart: 0.18
   TrailEnd: 0.58
-  HitImpactVfxPrefab: {fileID: 0}
-  HitImpactLifetime: 1
+  HitImpactVfxPrefab: {fileID: 6412129450271050849, guid: ccef5fa33728b474c9fd3a27fe2f06c6, type: 3}
+  HitImpactLifetime: 0.8

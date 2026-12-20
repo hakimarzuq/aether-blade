@@ -18,6 +18,7 @@ namespace AetherBlade.Combat
 
         [Header("Optional Custom Blade Trail")]
         [SerializeField] private TrailRenderer m_CustomBladeTrail;
+        [SerializeField] private AeronSwordBladeTrail m_DynamicBladeTrail;
 
         [Header("Scene-View Authoring Gizmos")]
         [SerializeField] private bool m_DrawDebugGizmos = true;
@@ -43,8 +44,10 @@ namespace AetherBlade.Combat
         private void Awake()
         {
             if (m_CombatController == null) m_CombatController = GetComponent<AeronCombatController>();
+            if (m_DynamicBladeTrail == null) m_DynamicBladeTrail = GetComponent<AeronSwordBladeTrail>();
             if (m_CharacterRoot == null) m_CharacterRoot = transform;
             if (m_CustomBladeTrail != null) m_CustomBladeTrail.emitting = false;
+            if (m_DynamicBladeTrail != null) m_DynamicBladeTrail.SetEmitting(false);
         }
 
         private void OnEnable()
@@ -97,11 +100,12 @@ namespace AetherBlade.Combat
         {
             if (move == null || move.HitImpactVfxPrefab == null) return;
 
-            Quaternion rot = info.HitNormal.sqrMagnitude > 1e-4f
-                ? Quaternion.LookRotation(info.HitNormal)
-                : Quaternion.identity;
+            Vector3 fwd = info.SlashTangent.sqrMagnitude > 1e-4f
+                ? info.SlashTangent
+                : (info.HitNormal.sqrMagnitude > 1e-4f ? info.HitNormal : Vector3.forward);
+            Quaternion rot = Quaternion.LookRotation(fwd, Vector3.up);
             GameObject inst = Instantiate(move.HitImpactVfxPrefab, info.HitPoint, rot);
-            Destroy(inst, Mathf.Max(0.1f, move.HitImpactLifetime));
+            Destroy(inst, Mathf.Max(0.15f, move.HitImpactLifetime));
         }
 
         private void HandleTrailChanged(bool active)
@@ -127,6 +131,10 @@ namespace AetherBlade.Combat
             if (m_CustomBladeTrail != null)
             {
                 m_CustomBladeTrail.emitting = emitting;
+            }
+            if (m_DynamicBladeTrail != null)
+            {
+                m_DynamicBladeTrail.SetEmitting(emitting);
             }
         }
 

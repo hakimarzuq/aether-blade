@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 6718600260157169026}
   - component: {fileID: 2596921916689424667}
   - component: {fileID: 2606856806528011557}
+  - component: {fileID: 8128658918858507535}
   m_Layer: 0
   m_Name: PF_Aeron_Player
   m_TagString: Untagged
@@ -144,7 +145,27 @@ MonoBehaviour:
   m_WeaponSocket: {fileID: 6436742851290052049}
   m_SwordTipSocket: {fileID: 4399399265691812497}
   m_CustomBladeTrail: {fileID: 0}
+  m_DynamicBladeTrail: {fileID: 8128658918858507535}
   m_DrawDebugGizmos: 1
+--- !u!114 &8128658918858507535
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1979460707139966676}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e76abc3692416248bfd65baacfc9ce6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AetherBlade.Runtime::AetherBlade.Combat.AeronSwordBladeTrail
+  m_WeaponSocket: {fileID: 6436742851290052049}
+  m_SwordTipSocket: {fileID: 4399399265691812497}
+  m_TrailMaterial: {fileID: 2100000, guid: 0cb4a3c73a5042d43b79522376aaa136, type: 2}
+  m_MaxSamples: 26
+  m_SampleLifetime: 0.22
+  m_TipOutwardExtend: 0.65
+  m_BaseInwardInset: 0.08
 --- !u!1 &6440818062414395433
 GameObject:
   m_ObjectHideFlags: 0

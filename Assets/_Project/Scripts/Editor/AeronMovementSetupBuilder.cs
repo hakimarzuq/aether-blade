@@ -151,10 +151,12 @@ namespace AetherBlade.Editor
             ConfigureHoverFbxImporters(sb);
             ConfigureCombatFbxImporters(sb);
 
+            CombatVfxPrefabBundle vfxBundle = AeronCombatVfxPrefabBuilder.BuildAllVfxPrefabs(sb);
+
             LocomotionConfigSO config = CreateOrLoadConfig(sb);
-            AttackMoveSO[] comboChain = CreateOrLoadCombatMoves(sb);
+            AttackMoveSO[] comboChain = CreateOrLoadCombatMoves(vfxBundle, sb);
             AnimatorController controller = BuildMovementController(sb);
-            GameObject playerPrefab = BuildPlayerPrefab(controller, config, comboChain, sb);
+            GameObject playerPrefab = BuildPlayerPrefab(controller, config, comboChain, vfxBundle.BladeTrailMaterial, sb);
             BuildSandboxScene(playerPrefab, openSceneInEditor, sb);
             EnsureSceneInBuildSettings(SandboxScenePath);
 
@@ -396,39 +398,42 @@ namespace AetherBlade.Editor
             sb.AppendLine($"Combat FBX Importers Configured: {configured}/{s_CombatFbxNames.Length} (Generic Avatar={(sourceAvatar != null ? sourceAvatar.name : "Self")}, LoopTime=False, MaxArmatureScale={maxArmScale:0.000})");
         }
 
-        private static AttackMoveSO[] CreateOrLoadCombatMoves(StringBuilder sb)
+        private static AttackMoveSO[] CreateOrLoadCombatMoves(in CombatVfxPrefabBundle vfxBundle, StringBuilder sb)
         {
             AttackMoveSO s1 = CreateOrUpdateAttackMove(
                 $"{CombatConfigDir}/ATK_Slash_01.asset",
                 "Slash_01", "Attack_Slash_01",
-                clipDur: 1.50f, speed: 1.35f, crossfade: 0.08f, isFinisher: false,
+                clipDur: 1.50f, speed: 1.32f, windupMult: 0.88f, activeMult: 1.55f, recovMult: 1.12f,
+                crossfade: 0.08f, isFinisher: false,
                 bufStart: 0.22f, branchT: 0.56f, cancelT: 0.72f, hitStart: 0.30f, hitEnd: 0.58f,
                 lungeDist: 0.75f, lungeStart: 0.22f, lungeEnd: 0.52f,
-                dmg: 25.0f, hitstop: 0.042f, shake: 0.12f, fovPunch: 0.0f,
-                vfxTriggerT: 0.38f, trailStart: 0.28f, trailEnd: 0.60f,
-                defaultVfxEuler: new Vector3(0.0f, 0.0f, -24.0f));
+                dmg: 25.0f, knockback: 0.18f, hitstop: 0.075f, shake: 0.18f, hitKick: 0.11f, fovPunch: 0.0f,
+                vfxTriggerT: 0.26f, trailStart: 0.20f, trailEnd: 0.62f,
+                slashVfxPrefab: vfxBundle.Slash01Prefab, hitImpactPrefab: vfxBundle.HitImpactPrefab, vfxLifetime: 0.90f);
 
             AttackMoveSO s2 = CreateOrUpdateAttackMove(
                 $"{CombatConfigDir}/ATK_Slash_02.asset",
                 "Slash_02", "Attack_Slash_02",
-                clipDur: 1.47f, speed: 1.40f, crossfade: 0.07f, isFinisher: false,
+                clipDur: 1.47f, speed: 1.38f, windupMult: 0.86f, activeMult: 1.65f, recovMult: 1.12f,
+                crossfade: 0.07f, isFinisher: false,
                 bufStart: 0.20f, branchT: 0.52f, cancelT: 0.68f, hitStart: 0.26f, hitEnd: 0.54f,
                 lungeDist: 0.90f, lungeStart: 0.18f, lungeEnd: 0.46f,
-                dmg: 30.0f, hitstop: 0.045f, shake: 0.14f, fovPunch: 0.8f,
-                vfxTriggerT: 0.33f, trailStart: 0.24f, trailEnd: 0.58f,
-                defaultVfxEuler: new Vector3(0.0f, 0.0f, 22.0f));
+                dmg: 30.0f, knockback: 0.26f, hitstop: 0.092f, shake: 0.22f, hitKick: 0.14f, fovPunch: 0.8f,
+                vfxTriggerT: 0.22f, trailStart: 0.18f, trailEnd: 0.58f,
+                slashVfxPrefab: vfxBundle.Slash02Prefab, hitImpactPrefab: vfxBundle.HitImpactPrefab, vfxLifetime: 0.95f);
 
             AttackMoveSO s3 = CreateOrUpdateAttackMove(
                 $"{CombatConfigDir}/ATK_Slash_03_Finisher.asset",
                 "Slash_03_Finisher", "Attack_Slash_03_Finisher",
-                clipDur: 1.50f, speed: 1.25f, crossfade: 0.08f, isFinisher: true,
+                clipDur: 1.50f, speed: 1.24f, windupMult: 0.82f, activeMult: 1.68f, recovMult: 1.05f,
+                crossfade: 0.08f, isFinisher: true,
                 bufStart: 0.50f, branchT: 0.82f, cancelT: 0.74f, hitStart: 0.22f, hitEnd: 0.56f,
                 lungeDist: 1.25f, lungeStart: 0.15f, lungeEnd: 0.50f,
-                dmg: 50.0f, hitstop: 0.068f, shake: 0.24f, fovPunch: 3.5f,
-                vfxTriggerT: 0.36f, trailStart: 0.18f, trailEnd: 0.58f,
-                defaultVfxEuler: Vector3.zero);
+                dmg: 50.0f, knockback: 0.58f, hitstop: 0.135f, shake: 0.34f, hitKick: 0.24f, fovPunch: 3.4f,
+                vfxTriggerT: 0.20f, trailStart: 0.14f, trailEnd: 0.62f,
+                slashVfxPrefab: vfxBundle.Slash03FinisherPrefab, hitImpactPrefab: vfxBundle.HitImpactPrefab, vfxLifetime: 1.20f);
 
-            sb.AppendLine($"Combat AttackMoveSOs: 3/3 ready in {CombatConfigDir} (Custom VFX prefab slots preserved)");
+            sb.AppendLine($"Combat AttackMoveSOs: 3/3 ready in {CombatConfigDir} (Massive Slash VFX & Heavy Hit Feel wired)");
             return new[] { s1, s2, s3 };
         }
 
@@ -438,6 +443,9 @@ namespace AetherBlade.Editor
             string stateName,
             float clipDur,
             float speed,
+            float windupMult,
+            float activeMult,
+            float recovMult,
             float crossfade,
             bool isFinisher,
             float bufStart,
@@ -449,13 +457,17 @@ namespace AetherBlade.Editor
             float lungeStart,
             float lungeEnd,
             float dmg,
+            float knockback,
             float hitstop,
             float shake,
+            float hitKick,
             float fovPunch,
             float vfxTriggerT,
             float trailStart,
             float trailEnd,
-            Vector3 defaultVfxEuler)
+            GameObject slashVfxPrefab,
+            GameObject hitImpactPrefab,
+            float vfxLifetime)
         {
             AttackMoveSO so = AssetDatabase.LoadAssetAtPath<AttackMoveSO>(assetPath);
             bool isNew = so == null;
@@ -469,6 +481,9 @@ namespace AetherBlade.Editor
             so.AnimatorStateName = stateName;
             so.ClipDuration = clipDur;
             so.PlaybackSpeed = speed;
+            so.WindupSpeedMult = windupMult;
+            so.ActiveSpeedMult = activeMult;
+            so.RecoverySpeedMult = recovMult;
             so.CrossfadeDuration = crossfade;
             so.IsFinisher = isFinisher;
 
@@ -482,8 +497,10 @@ namespace AetherBlade.Editor
             so.LungeStart = lungeStart;
             so.LungeEnd = lungeEnd;
             so.Damage = dmg;
+            so.KnockbackDistance = knockback;
             so.HitstopDuration = hitstop;
             so.CameraShakeIntensity = shake;
+            so.CameraHitKick = hitKick;
             so.CameraFovPunch = fovPunch;
 
             so.VfxTriggerTime = vfxTriggerT;
@@ -491,15 +508,25 @@ namespace AetherBlade.Editor
             so.TrailStart = trailStart;
             so.TrailEnd = trailEnd;
 
-            // Preserve any user-assigned custom VFX prefab & offset/rotation when re-running builder
-            if (isNew)
+            // Wire default generated Blender->URP prefabs cleanly on CharacterRoot (parented so slash moves WITH lunge!)
+            if (so.SlashVfxPrefab == null && slashVfxPrefab != null)
             {
-                so.VfxAnchor = CombatVfxAnchor.ChestForward;
+                so.SlashVfxPrefab = slashVfxPrefab;
+                so.VfxAnchor = CombatVfxAnchor.CharacterRoot;
                 so.VfxLocalOffset = Vector3.zero;
-                so.VfxLocalEuler = defaultVfxEuler;
+                so.VfxLocalEuler = Vector3.zero;
                 so.VfxLocalScale = Vector3.one;
-                so.VfxLifetime = 1.4f;
-                so.HitImpactLifetime = 1.0f;
+                so.VfxLifetime = vfxLifetime;
+            }
+            if (so.SlashVfxPrefab == slashVfxPrefab)
+            {
+                so.VfxAnchor = CombatVfxAnchor.CharacterRoot;
+                so.ParentVfxToAnchor = true;
+            }
+            if (so.HitImpactVfxPrefab == null && hitImpactPrefab != null)
+            {
+                so.HitImpactVfxPrefab = hitImpactPrefab;
+                so.HitImpactLifetime = 0.80f;
             }
 
             EditorUtility.SetDirty(so);
@@ -740,6 +767,7 @@ namespace AetherBlade.Editor
             AnimatorController controller,
             LocomotionConfigSO config,
             AttackMoveSO[] comboChain,
+            Material bladeTrailMat,
             StringBuilder sb)
         {
             GameObject basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BaseAeronPrefabPath);
@@ -774,6 +802,7 @@ namespace AetherBlade.Editor
             AeronMovementController moveCtrl = root.AddComponent<AeronMovementController>();
             AeronCombatController combatCtrl = root.AddComponent<AeronCombatController>();
             AeronCombatVfxBridge vfxBridge = root.AddComponent<AeronCombatVfxBridge>();
+            AeronSwordBladeTrail bladeTrail = root.AddComponent<AeronSwordBladeTrail>();
 
             // Dedicated ChestForward anchor for custom slash VFX spawning
             var chestAnchorGo = new GameObject("ChestVfxAnchor");
@@ -827,12 +856,19 @@ namespace AetherBlade.Editor
             soCombat.FindProperty("m_SwordTipSocket").objectReferenceValue = swordTipSocket;
             soCombat.ApplyModifiedPropertiesWithoutUndo();
 
+            var soTrail = new SerializedObject(bladeTrail);
+            soTrail.FindProperty("m_WeaponSocket").objectReferenceValue = weaponSocket;
+            soTrail.FindProperty("m_SwordTipSocket").objectReferenceValue = swordTipSocket;
+            soTrail.FindProperty("m_TrailMaterial").objectReferenceValue = bladeTrailMat;
+            soTrail.ApplyModifiedPropertiesWithoutUndo();
+
             var soVfx = new SerializedObject(vfxBridge);
             soVfx.FindProperty("m_CombatController").objectReferenceValue = combatCtrl;
             soVfx.FindProperty("m_CharacterRoot").objectReferenceValue = root.transform;
             soVfx.FindProperty("m_ChestAnchor").objectReferenceValue = chestAnchorGo.transform;
             soVfx.FindProperty("m_WeaponSocket").objectReferenceValue = weaponSocket;
             soVfx.FindProperty("m_SwordTipSocket").objectReferenceValue = swordTipSocket;
+            soVfx.FindProperty("m_DynamicBladeTrail").objectReferenceValue = bladeTrail;
             soVfx.ApplyModifiedPropertiesWithoutUndo();
 
             float ccRadius = cc.radius;

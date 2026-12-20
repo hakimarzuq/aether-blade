@@ -9,6 +9,8 @@ namespace AetherBlade.Combat
         public readonly Vector3 HitPoint;
         public readonly Vector3 HitNormal;
         public readonly Vector3 ImpulseDirection;
+        public readonly Vector3 SlashTangent;
+        public readonly float KnockbackDistance;
         public readonly float HitstopDuration;
         public readonly string MoveId;
         public readonly bool IsFinisher;
@@ -20,12 +22,16 @@ namespace AetherBlade.Combat
             Vector3 impulseDirection,
             float hitstopDuration,
             string moveId,
-            bool isFinisher)
+            bool isFinisher,
+            Vector3 slashTangent = default,
+            float knockbackDistance = 0.16f)
         {
             Amount = amount;
             HitPoint = hitPoint;
             HitNormal = hitNormal;
             ImpulseDirection = impulseDirection;
+            SlashTangent = slashTangent.sqrMagnitude > 1e-4f ? slashTangent.normalized : impulseDirection;
+            KnockbackDistance = Mathf.Max(0.0f, knockbackDistance);
             HitstopDuration = hitstopDuration;
             MoveId = moveId;
             IsFinisher = isFinisher;

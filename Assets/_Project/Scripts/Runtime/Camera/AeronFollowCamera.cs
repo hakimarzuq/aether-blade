@@ -86,6 +86,8 @@ namespace AetherBlade.Camera
         private float _shakeTimer;
         private float _shakeDuration;
         private float _fovPunch;
+        private Vector3 _hitKickOffset;
+        private Vector3 _hitKickVel;
 
         public bool IsCursorLocked => _cursorLocked;
         public bool IsCombatInputAllowed => _cursorLocked && _lockCursorGraceTimer <= 0.0f;
@@ -178,7 +180,8 @@ namespace AetherBlade.Camera
             _currentDistance = Mathf.Lerp(_currentDistance, safeDist, 1.0f - Mathf.Exp(-distSpeed * dt));
 
             Vector3 shakeOffset = EvaluateShake(rot, dt);
-            _selfTransform.SetPositionAndRotation(pivot + backDir * _currentDistance + shakeOffset, rot);
+            _hitKickOffset = Vector3.SmoothDamp(_hitKickOffset, Vector3.zero, ref _hitKickVel, 0.11f, Mathf.Infinity, dt);
+            _selfTransform.SetPositionAndRotation(pivot + backDir * _currentDistance + shakeOffset + _hitKickOffset, rot);
 
             UpdateFov(dt);
             UpdateLockOnReticle();
@@ -238,6 +241,11 @@ namespace AetherBlade.Camera
         public void TriggerFovPunch(float deltaFov)
         {
             _fovPunch = Mathf.Clamp(_fovPunch + deltaFov, -4.0f, 8.0f);
+        }
+
+        public void TriggerHitKick(Vector3 worldImpulse)
+        {
+            _hitKickOffset = Vector3.ClampMagnitude(_hitKickOffset + worldImpulse, 0.35f);
         }
 
         private void HandleCursorLockToggle()
