@@ -3,18 +3,19 @@ using UnityEngine;
 namespace AetherBlade.Movement
 {
     /// <summary>
-    /// Controls how default WASD input maps to grounded walking vs. aerial hover locomotion.
+    /// Controls how default WASD input maps to grounded vs. Always-Hover aerial locomotion.
     /// </summary>
     public enum LocomotionStyle
     {
         /// <summary>
-        /// WASD walks on the ground (Aeron_Walk_Sword) with breathing Idle_Rest;
-        /// holding Left Shift sprints into aerial glide (S1..S4) with SprintToBrake.
+        /// Legacy grounded-to-sprint mode preserved for deterministic solver configurability:
+        /// WASD walks at low speed; holding Left Shift boosts into aerial glide (S1..S4) with SprintToBrake.
         /// </summary>
         GroundedWalkToFlightSprint = 0,
 
         /// <summary>
-        /// WASD hovers above ground (S0..S3) with Idle_Hover; holding Left Shift boosts to S4 Sprint.
+        /// Production mode for Aeron: WASD hovers above ground (S0..S3) with Idle_Hover;
+        /// holding Left Shift boosts to S4 Sprint with SprintToBrake deceleration.
         /// </summary>
         AlwaysHoverGlide = 1
     }

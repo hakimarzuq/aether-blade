@@ -6,8 +6,8 @@ using UnityEngine;
 namespace AetherBlade.Movement
 {
     /// <summary>
-    /// Drives Aeron's grounded walk (WASD) + aerial hover sprint (Left Shift) locomotion (zero vertical flight),
-    /// moving the player CharacterController root while smoothly grounding/levitating child Aeron_Visual.
+    /// Drives Aeron's Always-Hover WASD locomotion and high-speed aerial sprint (Left Shift, zero vertical flight),
+    /// moving the player CharacterController root while smoothly maintaining visual levitation height.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(MovementInputReader))]
@@ -286,9 +286,7 @@ namespace AetherBlade.Movement
             if (!isAirbornePose && m_Animator != null)
             {
                 AnimatorStateInfo cur = m_Animator.GetCurrentAnimatorStateInfo(0);
-                bool waitingInBrake = cur.IsName("SprintToBrake") &&
-                    (!m_Animator.IsInTransition(0) || !m_Animator.GetNextAnimatorStateInfo(0).IsName("Idle_Rest"));
-                if (waitingInBrake)
+                if (cur.IsName("SprintToBrake"))
                 {
                     isAirbornePose = true;
                 }

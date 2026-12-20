@@ -2,14 +2,16 @@ using System;
 using System.Collections.Generic;
 using AetherBlade.Aeron;
 using AetherBlade.Camera;
+using AetherBlade.Core;
 using AetherBlade.Movement;
 using UnityEngine;
 
 namespace AetherBlade.Combat
 {
     /// <summary>
-    /// Drives Aeron's 3-hit light combo, directional attack aiming (lock-on or WASD/camera-relative),
-    /// sword capsule hitbox sweeps, micro-hitstop, and decoupled C# VFX events.
+    /// Orchestrates Aeron's 3-hit light combo, directional attack aiming (lock-on or WASD/camera-relative),
+    /// sword capsule hitbox sweeps, and decoupled C# events for VFX and layered combat audio.
+    /// Delegates target scoring to <see cref="CombatTargetSelector"/> and global hitstop to <see cref="HitstopController"/>.
     /// Zero per-frame heap allocations.
     /// </summary>
     [RequireComponent(typeof(MovementInputReader))]
@@ -43,6 +45,7 @@ namespace AetherBlade.Combat
         public event Action OnAttackEnded;
 
         private readonly CombatComboSolver _solver = new CombatComboSolver();
+        private readonly HitstopController _hitstop = new HitstopController();
         private readonly Collider[] _overlapBuffer = new Collider[16];
         private readonly HashSet<IDamageable> _hitTargetsThisSwing = new HashSet<IDamageable>();
 
@@ -54,8 +57,6 @@ namespace AetherBlade.Combat
         private IDamageable _activeCombatTarget;
         private bool _prevHitboxActive;
         private bool _prevTrailActive;
-        private float _hitstopTimer;
-        private bool _globalHitstopActive;
         private float _activePlaybackSpeed = 1.0f;
         private Vector3 _prevSwordTipPos;
         private bool _hasPrevSwordTip;
@@ -71,6 +72,7 @@ namespace AetherBlade.Combat
         public Vector3 AttackFacingXZ => _attackFacingXZ;
         public Vector3 CombatHorizontalVelocity => _lastOutput.IsAttacking ? _clampedCombatVelocity : Vector3.zero;
         public IDamageable ActiveCombatTarget => _activeCombatTarget;
+        public AttackMoveSO[] LightComboChain => m_LightComboChain;
         public AttackMoveSO CurrentMove =>
             _lastOutput.IsAttacking && m_LightComboChain != null &&
             _lastOutput.ActiveMoveIndex >= 0 && _lastOutput.ActiveMoveIndex < m_LightComboChain.Length
@@ -96,6 +98,20 @@ namespace AetherBlade.Combat
             RebuildSolverChain();
         }
 
+        /// <summary>
+        /// Forwarding helper preserved for backward compatibility with existing combat solver tests.
+        /// Delegates to <see cref="CombatTargetSelector.ComputeClampedLungeSpeed"/>.
+        /// </summary>
+        public static float ComputeClampedLungeSpeed(
+            float rawLungeSpeed,
+            float distanceToTarget,
+            float idealStrikeDistance,
+            float dt)
+        {
+            return CombatTargetSelector.ComputeClampedLungeSpeed(
+                rawLungeSpeed, distanceToTarget, idealStrikeDistance, dt);
+        }
+
         private void Awake()
         {
             _selfTransform = transform;
@@ -112,8 +128,8 @@ namespace AetherBlade.Combat
         private void OnEnable()
         {
             _solver.Reset();
+            _hitstop.ForceRestore();
             _lastOutput = default;
-            _hitstopTimer = 0.0f;
             _prevHitboxActive = false;
             _prevTrailActive = false;
             _clampedCombatVelocity = Vector3.zero;
@@ -124,14 +140,14 @@ namespace AetherBlade.Combat
 
         private void OnDisable()
         {
-            RestoreGlobalTimeScale();
+            _hitstop.ForceRestore();
             if (m_Animator != null) m_Animator.speed = 1.0f;
             EmitWindowChanges(false, false);
         }
 
         private void OnDestroy()
         {
-            RestoreGlobalTimeScale();
+            _hitstop.ForceRestore();
         }
 
         private void Update()
@@ -144,33 +160,7 @@ namespace AetherBlade.Combat
             bool hasMove = moveInput.sqrMagnitude > 0.04f;
             bool sprintHeld = m_InputReader != null && m_InputReader.SprintHeld;
 
-            // True AAA Global Micro-Hitstop: freezes world, blade, slash VFX & sparks in real-time (unscaledDeltaTime),
-            // while still reading buffered LMB inputs seamlessly!
-            float dt = Time.deltaTime;
-            float phaseMult = ResolvePhaseSpeedMultiplier(CurrentMove, _lastOutput.Phase);
-            if (_hitstopTimer > 0.0f)
-            {
-                _hitstopTimer -= Time.unscaledDeltaTime;
-                if (_hitstopTimer <= 0.0f)
-                {
-                    _hitstopTimer = 0.0f;
-                    RestoreGlobalTimeScale();
-                    if (m_Animator != null && _lastOutput.IsAttacking)
-                    {
-                        m_Animator.speed = _activePlaybackSpeed * phaseMult;
-                    }
-                }
-                else
-                {
-                    dt = 0.0f;
-                }
-            }
-            else if (_lastOutput.IsAttacking && m_Animator != null)
-            {
-                m_Animator.speed = _activePlaybackSpeed * phaseMult;
-                dt *= phaseMult;
-            }
-
+            float dt = StepHitstopAndPhaseSpeed();
             UpdateSwordTipTangent();
 
             var stepInput = new CombatStepInput
@@ -200,7 +190,7 @@ namespace AetherBlade.Combat
 
             EmitWindowChanges(_lastOutput.IsHitboxActive, _lastOutput.IsTrailActive);
 
-            if (_lastOutput.IsHitboxActive && _hitstopTimer <= 0.0f)
+            if (_lastOutput.IsHitboxActive && !_hitstop.IsActive)
             {
                 EvaluateSwordHitbox(CurrentMove);
             }
@@ -211,13 +201,36 @@ namespace AetherBlade.Combat
             }
         }
 
+        private float StepHitstopAndPhaseSpeed()
+        {
+            float dt = Time.deltaTime;
+            float phaseMult = ResolvePhaseSpeedMultiplier(CurrentMove, _lastOutput.Phase);
+
+            if (_hitstop.Tick(Time.unscaledDeltaTime, out bool hitstopEnded))
+            {
+                return 0.0f;
+            }
+
+            if (hitstopEnded && m_Animator != null && _lastOutput.IsAttacking)
+            {
+                m_Animator.speed = _activePlaybackSpeed * phaseMult;
+            }
+            else if (_lastOutput.IsAttacking && m_Animator != null)
+            {
+                m_Animator.speed = _activePlaybackSpeed * phaseMult;
+                dt *= phaseMult;
+            }
+
+            return dt;
+        }
+
         private void HandleMoveStarted(int moveIndex, Vector2 moveInput)
         {
             if (m_LightComboChain == null || moveIndex < 0 || moveIndex >= m_LightComboChain.Length) return;
 
             AttackMoveSO move = m_LightComboChain[moveIndex];
             _hitTargetsThisSwing.Clear();
-            _hitstopTimer = 0.0f;
+            _hitstop.ForceRestore();
             _activePlaybackSpeed = Mathf.Max(0.1f, move.PlaybackSpeed);
             AcquireAutoLockTarget();
             _attackFacingXZ = ResolveAttackFacing(moveInput);
@@ -241,8 +254,7 @@ namespace AetherBlade.Combat
 
         private void HandleAttackEnded(bool hasMoveInput)
         {
-            _hitstopTimer = 0.0f;
-            RestoreGlobalTimeScale();
+            _hitstop.ForceRestore();
             _activePlaybackSpeed = 1.0f;
             _clampedCombatVelocity = Vector3.zero;
             _activeCombatTarget = null;
@@ -266,6 +278,7 @@ namespace AetherBlade.Combat
                 _prevHitboxActive = hitboxActive;
                 OnHitboxActiveChanged?.Invoke(hitboxActive);
             }
+
             if (trailActive != _prevTrailActive)
             {
                 _prevTrailActive = trailActive;
@@ -277,22 +290,7 @@ namespace AetherBlade.Combat
         {
             if (move == null) return;
 
-            Vector3 p0;
-            Vector3 p1;
-            if (m_WeaponSocket != null && m_SwordTipSocket != null)
-            {
-                p0 = m_WeaponSocket.position;
-                Vector3 dir = m_SwordTipSocket.position - p0;
-                p1 = dir.sqrMagnitude > 1e-5f
-                    ? m_SwordTipSocket.position + dir.normalized * m_SwordTipExtend
-                    : p0 + _attackFacingXZ * 1.1f;
-            }
-            else
-            {
-                p0 = _selfTransform.position + Vector3.up * 0.85f + _attackFacingXZ * 0.25f;
-                p1 = p0 + _attackFacingXZ * 1.25f;
-            }
-
+            ComputeSwordCapsuleEndpoints(out Vector3 p0, out Vector3 p1);
             int hitCount = Physics.OverlapCapsuleNonAlloc(
                 p0, p1, m_SwordHitRadius, _overlapBuffer, m_HitMask, QueryTriggerInteraction.Collide);
 
@@ -311,7 +309,7 @@ namespace AetherBlade.Combat
 
                 _hitTargetsThisSwing.Add(target);
                 Vector3 hitPoint = col.ClosestPoint(p1);
-                Vector3 hitNormal = (p0 - hitPoint);
+                Vector3 hitNormal = p0 - hitPoint;
                 hitNormal = hitNormal.sqrMagnitude > 1e-5f ? hitNormal.normalized : -_attackFacingXZ;
 
                 var info = new DamageInfo(
@@ -335,39 +333,47 @@ namespace AetherBlade.Combat
 
             if (landedAny)
             {
-                if (move.HitstopDuration > 0.005f)
-                {
-                    TriggerGlobalHitstop(move.HitstopDuration);
-                }
-                if (m_FollowCamera != null)
-                {
-                    if (move.CameraShakeIntensity > 0.001f)
-                    {
-                        m_FollowCamera.TriggerHitShake(move.CameraShakeIntensity, move.IsFinisher ? 0.24f : 0.14f);
-                    }
-                    if (move.CameraHitKick > 0.001f)
-                    {
-                        m_FollowCamera.TriggerHitKick(-_attackFacingXZ * move.CameraHitKick + Vector3.down * (move.CameraHitKick * 0.25f));
-                    }
-                    m_FollowCamera.TriggerFovPunch(move.IsFinisher ? 3.4f : 1.4f);
-                }
+                ApplyHitImpactFeedback(move);
             }
         }
 
-        private void TriggerGlobalHitstop(float realDurationSeconds)
+        private void ComputeSwordCapsuleEndpoints(out Vector3 basePoint, out Vector3 tipPoint)
         {
-            _hitstopTimer = Mathf.Max(_hitstopTimer, realDurationSeconds);
-            _globalHitstopActive = true;
-            Time.timeScale = 0.035f;
-        }
-
-        private void RestoreGlobalTimeScale()
-        {
-            if (_globalHitstopActive)
+            if (m_WeaponSocket != null && m_SwordTipSocket != null)
             {
-                _globalHitstopActive = false;
-                Time.timeScale = 1.0f;
+                basePoint = m_WeaponSocket.position;
+                Vector3 dir = m_SwordTipSocket.position - basePoint;
+                tipPoint = dir.sqrMagnitude > 1e-5f
+                    ? m_SwordTipSocket.position + dir.normalized * m_SwordTipExtend
+                    : basePoint + _attackFacingXZ * 1.1f;
+                return;
             }
+
+            basePoint = _selfTransform.position + Vector3.up * 0.85f + _attackFacingXZ * 0.25f;
+            tipPoint = basePoint + _attackFacingXZ * 1.25f;
+        }
+
+        private void ApplyHitImpactFeedback(AttackMoveSO move)
+        {
+            if (move.HitstopDuration > 0.005f)
+            {
+                _hitstop.Trigger(move.HitstopDuration);
+            }
+
+            if (m_FollowCamera == null) return;
+
+            if (move.CameraShakeIntensity > 0.001f)
+            {
+                m_FollowCamera.TriggerHitShake(move.CameraShakeIntensity, move.IsFinisher ? 0.24f : 0.14f);
+            }
+
+            if (move.CameraHitKick > 0.001f)
+            {
+                Vector3 kick = -_attackFacingXZ * move.CameraHitKick + Vector3.down * (move.CameraHitKick * 0.25f);
+                m_FollowCamera.TriggerHitKick(kick);
+            }
+
+            m_FollowCamera.TriggerFovPunch(move.IsFinisher ? 3.4f : 1.4f);
         }
 
         private static float ResolvePhaseSpeedMultiplier(AttackMoveSO move, CombatPhase phase)
@@ -390,6 +396,7 @@ namespace AetherBlade.Combat
                 _liveSlashTangent = Vector3.Cross(Vector3.up, _attackFacingXZ).normalized;
                 return;
             }
+
             Vector3 curTip = m_SwordTipSocket.position;
             if (_hasPrevSwordTip)
             {
@@ -399,6 +406,7 @@ namespace AetherBlade.Combat
                     _liveSlashTangent = delta.normalized;
                 }
             }
+
             _prevSwordTipPos = curTip;
             _hasPrevSwordTip = true;
         }
@@ -406,14 +414,11 @@ namespace AetherBlade.Combat
         private Vector3 ResolveAttackFacing(Vector2 moveInput)
         {
             // Priority 1: Active Auto-Lock / Hard-Lock Target
-            if (IsValidTarget(_activeCombatTarget))
+            if (CombatTargetSelector.IsValidTarget(_activeCombatTarget))
             {
                 Vector3 toTarget = _activeCombatTarget.LockOnPoint.position - _selfTransform.position;
                 toTarget.y = 0.0f;
-                if (toTarget.sqrMagnitude > 1e-4f)
-                {
-                    return toTarget.normalized;
-                }
+                if (toTarget.sqrMagnitude > 1e-4f) return toTarget.normalized;
             }
 
             // Priority 2: Camera Lock-On target tracking
@@ -421,10 +426,7 @@ namespace AetherBlade.Combat
             {
                 Vector3 toTarget = m_FollowCamera.LockedTargetPosition - _selfTransform.position;
                 toTarget.y = 0.0f;
-                if (toTarget.sqrMagnitude > 1e-4f)
-                {
-                    return toTarget.normalized;
-                }
+                if (toTarget.sqrMagnitude > 1e-4f) return toTarget.normalized;
             }
 
             Transform camTf = m_FollowCamera != null
@@ -471,50 +473,19 @@ namespace AetherBlade.Combat
                 return;
             }
 
-            IDamageable best = FindNearestAutoLockTarget();
+            Vector3 refForward = m_FollowCamera != null ? m_FollowCamera.transform.forward : _selfTransform.forward;
+            IDamageable best = CombatTargetSelector.SelectBestAutoLockTarget(
+                CombatTargetRegistry.ActiveTargets,
+                _selfTransform.position,
+                refForward,
+                m_AutoLockRange);
+
             _activeCombatTarget = best;
 
             if (best != null && m_AutoEngageCameraLockOn && m_FollowCamera != null)
             {
                 m_FollowCamera.SetLockedTarget(best);
             }
-        }
-
-        private IDamageable FindNearestAutoLockTarget()
-        {
-            IReadOnlyList<IDamageable> candidates = CombatTargetRegistry.ActiveTargets;
-            if (candidates == null || candidates.Count == 0) return null;
-
-            Vector3 myPos = _selfTransform.position;
-            Vector3 refFwd = m_FollowCamera != null ? m_FollowCamera.transform.forward : _selfTransform.forward;
-            refFwd.y = 0.0f;
-            refFwd = refFwd.sqrMagnitude > 1e-5f ? refFwd.normalized : Vector3.forward;
-
-            IDamageable best = null;
-            float bestScore = float.MaxValue;
-
-            for (int i = 0; i < candidates.Count; i++)
-            {
-                IDamageable c = candidates[i];
-                if (!IsValidTarget(c)) continue;
-
-                Vector3 delta = c.LockOnPoint.position - myPos;
-                delta.y = 0.0f;
-                float dist = delta.magnitude;
-                if (dist > m_AutoLockRange || dist < 0.05f) continue;
-
-                float dot = Vector3.Dot(refFwd, delta / dist);
-                // Mild preference for targets in front of camera, while still catching nearby flanking enemies
-                float anglePenalty = (1.0f - dot) * 1.35f;
-                float score = dist + anglePenalty;
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    best = c;
-                }
-            }
-
-            return best;
         }
 
         private void UpdateAttackTrackingAndMagnetism(float dt)
@@ -531,47 +502,25 @@ namespace AetherBlade.Combat
             }
 
             float rawSpeed = _lastOutput.ForwardLungeSpeed;
-            if (IsValidTarget(_activeCombatTarget))
+            if (CombatTargetSelector.IsValidTarget(_activeCombatTarget))
             {
                 Vector3 toTarget = _activeCombatTarget.LockOnPoint.position - _selfTransform.position;
                 toTarget.y = 0.0f;
                 float dist = toTarget.magnitude;
 
-                // Continuous facing lock during windup & active swing so slashes never drift off target
-                if (dist > 0.05f && (_lastOutput.Phase == CombatPhase.Windup || _lastOutput.Phase == CombatPhase.Active))
+                if (dist > CombatTargetSelector.MinTargetDistance &&
+                    (_lastOutput.Phase == CombatPhase.Windup || _lastOutput.Phase == CombatPhase.Active))
                 {
                     _attackFacingXZ = toTarget / dist;
                 }
 
-                // Distance-clamped lunge: stops cleanly at m_IdealStrikeDistance so Aeron NEVER overshoots the enemy!
-                float clampedSpeed = ComputeClampedLungeSpeed(rawSpeed, dist, m_IdealStrikeDistance, dt);
+                float clampedSpeed = CombatTargetSelector.ComputeClampedLungeSpeed(
+                    rawSpeed, dist, m_IdealStrikeDistance, dt);
                 _clampedCombatVelocity = _attackFacingXZ * clampedSpeed;
                 return;
             }
 
             _clampedCombatVelocity = _attackFacingXZ * rawSpeed;
-        }
-
-        /// <summary>
-        /// Pure anti-overshoot lunge clamp (unit-tested): halts forward lunge once within idealStrikeDistance
-        /// and caps per-frame speed so Aeron closes the gap cleanly without sliding past the enemy.
-        /// </summary>
-        public static float ComputeClampedLungeSpeed(
-            float rawLungeSpeed,
-            float distanceToTarget,
-            float idealStrikeDistance,
-            float dt)
-        {
-            if (rawLungeSpeed <= 0.0f) return 0.0f;
-            float remainingGap = distanceToTarget - Mathf.Max(0.25f, idealStrikeDistance);
-            if (remainingGap <= 0.0f) return 0.0f;
-            if (dt <= 1e-5f) return rawLungeSpeed;
-            return Mathf.Min(rawLungeSpeed, remainingGap / dt);
-        }
-
-        private static bool IsValidTarget(IDamageable target)
-        {
-            return target != null && target.CanTakeDamage && target.LockOnPoint != null;
         }
 
         private void RebuildSolverChain()
@@ -613,20 +562,9 @@ namespace AetherBlade.Combat
                     if (m_SwordTipSocket == null) m_SwordTipSocket = spark.SwordTipSocket;
                 }
             }
-            if (m_WeaponSocket == null) m_WeaponSocket = FindDeepChild(_selfTransform, "Hand_R_WeaponSocket");
-            if (m_SwordTipSocket == null) m_SwordTipSocket = FindDeepChild(_selfTransform, "SwordTip_Socket");
-        }
 
-        private static Transform FindDeepChild(Transform parent, string targetName)
-        {
-            if (parent == null) return null;
-            if (parent.name == targetName) return parent;
-            for (int i = 0; i < parent.childCount; i++)
-            {
-                Transform hit = FindDeepChild(parent.GetChild(i), targetName);
-                if (hit != null) return hit;
-            }
-            return null;
+            if (m_WeaponSocket == null) m_WeaponSocket = TransformHierarchyUtility.FindDeepChild(_selfTransform, "Hand_R_WeaponSocket");
+            if (m_SwordTipSocket == null) m_SwordTipSocket = TransformHierarchyUtility.FindDeepChild(_selfTransform, "SwordTip_Socket");
         }
     }
 }

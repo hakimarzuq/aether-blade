@@ -1,4 +1,5 @@
 using AetherBlade.Aeron;
+using AetherBlade.Core;
 using UnityEngine;
 
 namespace AetherBlade.Combat
@@ -231,20 +232,8 @@ namespace AetherBlade.Combat
                 if (m_WeaponSocket == null) m_WeaponSocket = spark.WeaponSocket;
                 if (m_SwordTipSocket == null) m_SwordTipSocket = spark.SwordTipSocket;
             }
-            if (m_WeaponSocket == null) m_WeaponSocket = FindDeepChild(transform, "Hand_R_WeaponSocket");
-            if (m_SwordTipSocket == null) m_SwordTipSocket = FindDeepChild(transform, "SwordTip_Socket");
-        }
-
-        private static Transform FindDeepChild(Transform parent, string targetName)
-        {
-            if (parent == null) return null;
-            if (parent.name == targetName) return parent;
-            for (int i = 0; i < parent.childCount; i++)
-            {
-                Transform hit = FindDeepChild(parent.GetChild(i), targetName);
-                if (hit != null) return hit;
-            }
-            return null;
+            if (m_WeaponSocket == null) m_WeaponSocket = TransformHierarchyUtility.FindDeepChild(transform, "Hand_R_WeaponSocket");
+            if (m_SwordTipSocket == null) m_SwordTipSocket = TransformHierarchyUtility.FindDeepChild(transform, "SwordTip_Socket");
         }
     }
 }
