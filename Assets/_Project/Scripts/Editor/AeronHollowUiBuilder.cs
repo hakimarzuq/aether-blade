@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace AetherBlade.Editor
 {
     /// <summary>
-    /// Shared Hollow Knight-inspired UI factory used by both <see cref="AeronMainMenuBuilder"/>
+    /// Shared gothic filigree UI factory used by both <see cref="AeronMainMenuBuilder"/>
     /// and <see cref="AeronSandboxEnvironmentBuilder"/> so Main Menu and Pause Menu share identical art direction.
     /// </summary>
     internal static class AeronHollowUiBuilder
@@ -141,7 +141,7 @@ namespace AetherBlade.Editor
             rt.anchoredPosition = anchoredPos;
             rt.sizeDelta = new Vector2(width, height);
 
-            // Transparent hit target so only crisp text + flanking filigree flourishes are visible (Hollow Knight signature!)
+            // Transparent hit target so only crisp text + flanking filigree flourishes are visible
             Image hitBg = btnGo.GetComponent<Image>();
             hitBg.color = new Color(1.0f, 1.0f, 1.0f, 0.0f);
             hitBg.raycastTarget = true;
@@ -287,7 +287,7 @@ namespace AetherBlade.Editor
             hSh.effectColor = new Color(0.0f, 0.0f, 0.0f, 0.85f);
             hSh.effectDistance = new Vector2(0.0f, -1.5f);
 
-            // Pause Root Overlay (dark Hollow Knight mist shroud)
+            // Pause Root Overlay (dark atmospheric mist shroud)
             var pauseRoot = new GameObject("PauseRoot", typeof(RectTransform), typeof(Image));
             pauseRoot.transform.SetParent(canvas.transform, false);
             RectTransform pRt = pauseRoot.GetComponent<RectTransform>();
@@ -348,7 +348,7 @@ namespace AetherBlade.Editor
             so.FindProperty("m_PauseOpenSfx").objectReferenceValue = assets.ConfirmSfx;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            sb?.AppendLine("Sandbox Pause Menu: Hollow Knight Overlay Wired (ESC/P + WebGL PointerLock Safe + SceneTransitionFader)");
+            sb?.AppendLine("Sandbox Pause Menu: Gothic Overlay Wired (ESC/P + WebGL PointerLock Safe + SceneTransitionFader)");
         }
 
         public static Image CreateSpriteImage(Transform parent, string name, Sprite sprite, Vector2 pos, Vector2 size, Color tint)

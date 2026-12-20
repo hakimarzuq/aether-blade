@@ -162,7 +162,7 @@ namespace AetherBlade.Movement
 
             _lastOutput = _solver.Step(in stepInput, dt);
 
-            // Elden Ring Lock-On strafe facing: face locked target when hovering/gliding (free facing when sprinting)
+            // Lock-On strafe facing: face locked target when hovering/gliding (free facing when sprinting)
             Vector3 desiredFacing = _lastOutput.DesiredFacingXZ;
             if (m_FollowCamera != null && m_FollowCamera.IsLockedOn && !_lastOutput.IsSprinting)
             {

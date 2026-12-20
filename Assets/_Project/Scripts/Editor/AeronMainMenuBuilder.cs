@@ -18,7 +18,7 @@ namespace AetherBlade.Editor
 {
     /// <summary>
     /// Builds Assets/Scenes/Aeron_MainMenu.unity featuring a live 3D Noir Abyss stage (silhouetted Aeron hovering in mist,
-    /// vertical volumetric light shafts, floating white luminous spores &amp; dark void motes) paired with Hollow Knight-inspired UI.
+    /// vertical volumetric light shafts, floating white luminous spores &amp; dark void motes) paired with gothic filigree UI.
     /// </summary>
     public static class AeronMainMenuBuilder
     {
@@ -47,7 +47,7 @@ namespace AetherBlade.Editor
         {
             Scene sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // Deep Hollow Knight void-noir atmosphere
+            // Deep dark-fantasy void-noir atmosphere
             Color voidAbyssColor = new Color(0.028f, 0.033f, 0.045f, 1.0f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.16f, 0.19f, 0.25f, 1.0f);
@@ -113,7 +113,7 @@ namespace AetherBlade.Editor
             var evGo = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             evGo.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
 
-            // Hollow Knight UI Canvas
+            // Gothic Filigree UI Canvas
             BuildMainMenuCanvas(sb);
 
             EditorSceneManager.SaveScene(sc, MainMenuScenePath);
@@ -122,7 +122,7 @@ namespace AetherBlade.Editor
                 EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
             }
 
-            sb?.AppendLine($"Main Menu Scene: {MainMenuScenePath} (Live 3D Aeron Abyss + Hollow Knight Filigree UI + WebGL Safe)");
+            sb?.AppendLine($"Main Menu Scene: {MainMenuScenePath} (Live 3D Aeron Abyss + Gothic Filigree UI + WebGL Safe)");
         }
 
         public static void EnsurePortfolioBuildSettingsOrder()
@@ -189,7 +189,7 @@ namespace AetherBlade.Editor
             Canvas canvas = AeronHollowUiBuilder.CreateUiCanvas("MainMenu_Canvas", sortingOrder: 10);
             AudioSource uiAudio = AeronHollowUiBuilder.CreateUiAudioSource(canvas.transform);
 
-            // 1. Soft vertical volumetric godrays descending from top center (Hollow Knight signature background depth)
+            // 1. Soft vertical volumetric godrays descending from top center for atmospheric depth
             var beams = new RectTransform[3];
             beams[0] = CreateBeam(canvas.transform, "GodRay_Center", assets.VolumetricBeam, new Vector2(0.0f, 80.0f), new Vector2(540.0f, 1080.0f), new Color(0.84f, 0.88f, 0.96f, 0.16f));
             beams[1] = CreateBeam(canvas.transform, "GodRay_Left", assets.VolumetricBeam, new Vector2(-210.0f, 110.0f), new Vector2(360.0f, 960.0f), new Color(0.76f, 0.82f, 0.92f, 0.10f));
@@ -217,7 +217,7 @@ namespace AetherBlade.Editor
             AeronHollowUiBuilder.CreateSpriteImage(titleGroupGo.transform, "TitleOrnament_Bottom", assets.TitleBottom,
                 new Vector2(0.0f, -94.0f), new Vector2(960.0f, 156.0f), new Color(1.0f, 1.0f, 1.0f, 0.96f));
 
-            // 3. Main Menu Vertical Button Stack (Centered below title, exactly like Hollow Knight)
+            // 3. Main Menu Vertical Button Stack (Centered below title)
             var btnGroupGo = new GameObject("MainButtonGroup", typeof(RectTransform));
             btnGroupGo.transform.SetParent(canvas.transform, false);
             RectTransform bgRt = btnGroupGo.GetComponent<RectTransform>();
@@ -241,7 +241,7 @@ namespace AetherBlade.Editor
                 out Slider volSlider, out Text volValueTxt,
                 out Button fsBtn, out Text fsLabel, out Button optBackBtn);
 
-            // 5. Corner Signature Metadata (matching Hollow Knight's balanced bottom-left / bottom-right badges)
+            // 5. Corner Signature Metadata (balanced bottom-left / bottom-right badges)
             CreateCornerLabel(canvas.transform, "VersionBadge", "v1.0  •  Unity 6 URP", assets.SerifRegular, 16,
                 new Vector2(0.0f, 0.0f), new Vector2(36.0f, 28.0f), TextAnchor.LowerLeft);
 

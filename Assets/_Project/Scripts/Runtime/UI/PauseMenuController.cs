@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace AetherBlade.UI
 {
     /// <summary>
-    /// Hollow Knight-style Pause Menu overlay with full WebGL Pointer Lock compatibility.
+    /// Gothic Pause Menu overlay with full WebGL Pointer Lock compatibility.
     /// Triggers on ESC or P (and automatically detects browser Pointer Lock unlock in WebGL so a single ESC pauses cleanly).
     /// Safely coordinates pause state with <see cref="AeronFollowCamera"/> and <see cref="AeronCombatController"/>.
     /// </summary>

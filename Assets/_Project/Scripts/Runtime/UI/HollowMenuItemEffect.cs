@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace AetherBlade.UI
 {
     /// <summary>
-    /// Hollow Knight-style menu item presenter: animates luminous flanking filigree flourishes
+    /// Gothic filigree menu item presenter: animates luminous flanking filigree flourishes
     /// and crisp text brightening on mouse hover or keyboard/gamepad selection using unscaled time.
     /// </summary>
     public sealed class HollowMenuItemEffect : MonoBehaviour,

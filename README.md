@@ -18,7 +18,7 @@
 - **6-Layer AAA Heavy Hit Feel**
   1. **True Global Micro-Hitstop** (`HitstopController` — unscaled real-time `Time.timeScale = 0.035` freeze for `75 / 92 / 135 ms` with guaranteed restoration).
   2. **Phase Speed-Ramping** (deliberate windup -> explosive `1.55–1.68x` snap cleave).
-  3. **Directional Camera Hit-Kick, Trauma Shake & Dynamic FOV Punch** (`AeronFollowCamera`, Elden Ring style tight third-person with free-look during auto-lock attacks).
+  3. **Directional Camera Hit-Kick, Trauma Shake & Dynamic FOV Punch** (`AeronFollowCamera`, tight action-RPG third-person framing with free-look during auto-lock attacks).
   4. **Physical Target Knockback & Recoil Stagger** (`CombatTrainingDummy` via `IDamageable`).
   5. **Blinding Emissive Impact Flash & Calligraphic Hit Sparks** (zero-GC `MaterialPropertyBlock`).
   6. **Event-Driven Combat SFX** (`AeronCombatAudioController` — crisp katana slices & unscaled hit-confirm bass drops that ring cleanly through hitstop freeze frames).
@@ -62,7 +62,7 @@ flowchart TD
 | `Mouse Move` | Free-look third-person camera orbit (stays free-look during auto-lock attacks) |
 | `Left Mouse Button` | 3-Hit Light Combo (`Slash_01` -> `Slash_02` -> `Slash_03_Finisher`) with input buffering |
 | `Middle Mouse / Q` | Toggle hard camera Lock-On to nearest target |
-| `ESC / P` | Open / close Hollow Knight-style Pause Menu (WebGL Pointer-Lock safe) |
+| `ESC / P` | Open / close gothic Pause Menu (WebGL Pointer-Lock safe) |
 | `F3` | Toggle developer telemetry HUD |
 
 ---

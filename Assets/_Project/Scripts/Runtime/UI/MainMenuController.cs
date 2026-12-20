@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace AetherBlade.UI
 {
     /// <summary>
-    /// Drives AetherBlade's Hollow Knight-inspired live 3D Main Menu:
+    /// Drives AetherBlade's gothic live 3D Main Menu:
     /// START GAME (Sandbox), ANIMATION GALLERY (Noir Studio), OPTIONS (Volume/Fullscreen/Controls),
     /// and platform-aware QUIT GAME (switches cleanly to FULLSCREEN toggle in WebGL builds).
     /// </summary>
@@ -94,7 +94,7 @@ namespace AetherBlade.UI
         {
             float t = Time.unscaledTime;
 
-            // Gentle atmospheric godray breathing drift (Hollow Knight menu mood)
+            // Gentle atmospheric godray breathing drift
             if (m_GodRayBeams != null && _beamRestPositions != null)
             {
                 for (int i = 0; i < m_GodRayBeams.Length; i++)

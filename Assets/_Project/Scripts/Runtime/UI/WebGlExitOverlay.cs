@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace AetherBlade.UI
 {
     /// <summary>
-    /// Displays a sleek, Hollow Knight-styled farewell veil when the player clicks QUIT GAME in WebGL,
+    /// Displays a sleek, gothic farewell veil when the player clicks QUIT GAME in WebGL,
     /// since browsers block <see cref="Application.Quit"/> from closing tabs.
     /// Exits fullscreen cleanly and offers a RETURN TO MENU button so the player is never trapped.
     /// </summary>

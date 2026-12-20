@@ -21,7 +21,7 @@ namespace AetherBlade.Editor
 {
     /// <summary>
     /// Builds the bright daylight architectural courtyard sandbox scene, procedural grid floor texture,
-    /// URP post-processing volume, training dummies, Elden Ring third-person camera rig, and minimal HUD.
+    /// URP post-processing volume, training dummies, action-RPG third-person camera rig, and minimal HUD.
     /// </summary>
     internal static class AeronSandboxEnvironmentBuilder
     {
@@ -75,7 +75,7 @@ namespace AetherBlade.Editor
             CreateTrainingDummy("TrainingDummy_A", "Void Dummy A", new Vector3(0.0f, 0.0f, 4.2f), matDummy);
             CreateTrainingDummy("TrainingDummy_B", "Void Dummy B", new Vector3(3.1f, 0.0f, 5.4f), matDummy);
 
-            // Elden Ring / AAA Third-Person Follow Camera
+            // Action-RPG Third-Person Follow Camera
             var camGo = new GameObject("Main Camera", typeof(UnityEngine.Camera), typeof(AudioListener), typeof(AeronFollowCamera));
             camGo.tag = "MainCamera";
             UnityEngine.Camera cam = camGo.GetComponent<UnityEngine.Camera>();
@@ -92,7 +92,7 @@ namespace AetherBlade.Editor
             AeronFollowCamera followCam = camGo.GetComponent<AeronFollowCamera>();
             RectTransform lockOnReticle = BuildSandboxHud(moveCtrl, combatCtrl, followCam, playerAnim, sparkCtrl);
 
-            // Hollow Knight-style Pause Menu overlay + SceneTransitionFader (WebGL PointerLock safe)
+            // Gothic Pause Menu overlay + SceneTransitionFader (WebGL PointerLock safe)
             AeronHollowUiBuilder.BuildPauseMenuInSandbox(followCam, combatCtrl, sb);
 
             WireCameraAndPlayerReferences(followCam, playerInst, moveCtrl, combatCtrl, inputReader, lockOnReticle, camGo.transform);

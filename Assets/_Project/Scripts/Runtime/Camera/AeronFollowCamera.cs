@@ -8,10 +8,10 @@ using UnityEngine.InputSystem;
 namespace AetherBlade.Camera
 {
     /// <summary>
-    /// Elden Ring / AAA Third-Person Action-RPG Camera for Aeron.
+    /// Third-Person Action-RPG Camera for Aeron.
     /// Features:
     /// - Auto cursor-lock free mouse-look (Esc / Tab to toggle cursor, click viewport to re-lock)
-    /// - Critically-damped orbit inertia + gentle Elden Ring auto-align behind movement
+    /// - Critically-damped orbit inertia + gentle auto-align behind movement
     /// - Target Lock-On (Middle Mouse Button or Q) framing both Aeron and the locked target + UI reticle
     /// - Fast pull-in / smooth recover SphereCast spring-arm collision
     /// - Dynamic sprint FOV, finisher FOV punch, and damped impact micro-shake
@@ -25,7 +25,7 @@ namespace AetherBlade.Camera
         [SerializeField] private MovementInputReader m_InputReader;
         [SerializeField] private RectTransform m_LockOnReticle;
 
-        [Header("Elden Ring Framing")]
+        [Header("Third-Person Framing")]
         [SerializeField] private Vector3 m_TargetOffset = new Vector3(0.0f, 0.76f, 0.0f);
         [SerializeField] private float m_ShoulderOffsetX = 0.12f;
         [SerializeField] private float m_DefaultYaw = 0.0f;
@@ -315,7 +315,7 @@ namespace AetherBlade.Camera
             _lockedTarget = FindBestLockOnTarget();
             if (_lockedTarget == null && m_Target != null)
             {
-                // Elden Ring fallback: pressing lock-on with no target centers camera behind Aeron!
+                // Fallback: pressing lock-on with no target centers camera behind Aeron!
                 _targetYaw = m_Target.eulerAngles.y;
                 _targetPitch = m_DefaultPitch;
             }
@@ -427,7 +427,7 @@ namespace AetherBlade.Camera
             Vector2 move = m_InputReader.MoveInput;
             if (Mathf.Abs(move.x) < 0.25f) return;
 
-            // Gentle drift in strafe direction (Elden Ring style), never fights player mouse
+            // Gentle drift in strafe direction, never fights player mouse
             _targetYaw += move.x * m_AutoAlignSpeed * 28.0f * dt;
         }
 
